@@ -142,6 +142,24 @@ io.on("connection", (socket) => {
       time: Date.now()
     });
   });
+  
+socket.on("voice-message", (data = {}) => {
+  const peerId = conversations.get(socket.id);
+  if (!peerId) return;
+
+  const audio = data.audio;
+
+  if (
+    typeof audio !== "string" ||
+    !audio.startsWith("data:audio/") ||
+    audio.length > 650000
+  ) return;
+
+  io.to(peerId).emit("voice-message", {
+    audio,
+    time: Date.now()
+  });
+});
 
   socket.on("webrtc-signal", (data = {}) => {
     const peerId = conversations.get(socket.id);
