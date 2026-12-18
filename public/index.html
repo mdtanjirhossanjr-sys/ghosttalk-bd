@@ -1,0 +1,366 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080b16">
+<title>GhostTalK BD - Stranger Chat</title>
+
+<script src="/socket.io/socket.io.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080b16;color:#fff;
+ font-family:Arial,sans-serif;min-height:100vh;
+ display:flex;justify-content:center;
+}
+.app{
+ width:100%;max-width:480px;min-height:100vh;
+ background:#101629;display:flex;flex-direction:column;
+}
+header{
+ padding:20px;text-align:center;
+ background:#151e35;border-bottom:1px solid #273451;
+}
+.logo{font-size:25px;font-weight:bold;color:#9b8cff}
+header small{color:#9da9c3}
+.status{
+ margin:12px;padding:12px;border-radius:12px;
+ background:#1c2942;text-align:center;color:#aab8d5;
+}
+.online{color:#43e69a}
+.chat{
+ flex:1;padding:15px;overflow-y:auto;
+ display:flex;flex-direction:column;gap:12px;
+ min-height:250px;
+}
+.msg{
+ max-width:82%;padding:12px 15px;border-radius:15px;
+ line-height:1.4;overflow-wrap:anywhere;
+}
+.me{align-self:flex-end;background:#6755e8}
+.other{align-self:flex-start;background:#25344f}
+.system{
+ align-self:center;color:#9da9c3;font-size:13px;
+ text-align:center;
+}
+.controls{padding:15px;background:#151e35}
+.inputrow{display:flex;gap:8px}
+input{
+ min-width:0;flex:1;padding:14px;border:1px solid #354361;
+ border-radius:12px;background:#0c1427;color:white;
+ outline:none;
+}
+button{
+ border:0;border-radius:12px;padding:13px 16px;
+ background:#7561f6;color:white;font-weight:bold;
+ cursor:pointer;
+}
+button:disabled{opacity:.4}
+.actions{
+ display:grid;grid-template-columns:1fr 1fr;
+ gap:9px;margin-top:12px;
+}
+.actions button{background:#263653}
+.actions .next{background:#7561f6}
+.actions .danger{background:#a9364c}
+#voiceStatus{font-size:12px;color:#aab8d5;margin-top:10px}
+footer{
+ padding:12px;text-align:center;font-size:11px;color:#72809d
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header>
+ <div class="logo">👻 GhostTalK BD</div>
+ <small>Talk to strangers. Make new connections.</small>
+</header>
+
+<div class="status" id="status">
+ Connecting to server...
+</div>
+
+<div class="chat" id="chat">
+ <div class="system">Welcome to GhostTalK BD!</div>
+ <div class="system">Find a stranger and start chatting.</div>
+</div>
+
+<div class="controls">
+
+ <div class="inputrow">
+  <input id="message" placeholder="Write a message..." maxlength="1000">
+  <button id="send">Send</button>
+ </div>
+
+ <div class="actions">
+  <button class="next" id="find">🎲 Find Stranger</button>
+  <button id="leave">✖ Leave Chat</button>
+  <button id="voice">🎙 Start Voice</button>
+  <button class="danger" id="report">🚫 Report & Block</button>
+ </div>
+
+ <div id="voiceStatus">Voice: Not connected</div>
+
+</div>
+
+<footer>
+ GhostTalK BD © 2026 | Be respectful. Stay safe.
+</footer>
+</div>
+
+<script>
+const socket = io();
+const chat = document.getElementById("chat");
+const statusBox = document.getElementById("status");
+const message = document.getElementById("message");
+const send = document.getElementById("send");
+const find = document.getElementById("find");
+const leave = document.getElementById("leave");
+const voice = document.getElementById("voice");
+const report = document.getElementById("report");
+const voiceStatus = document.getElementById("voiceStatus");
+
+let peerId = null;
+let pc = null;
+let localStream = null;
+let deviceId = localStorage.getItem("ghosttalk_device");
+
+if(!deviceId){
+ deviceId = crypto.randomUUID
+ ? crypto.randomUUID()
+ : "guest-"+Date.now()+"-"+Math.random();
+ localStorage.setItem("ghosttalk_device",deviceId);
+}
+
+function addMessage(text,type="system"){
+ const div=document.createElement("div");
+ div.className=type;
+ div.textContent=text;
+ chat.appendChild(div);
+ chat.scrollTop=chat.scrollHeight;
+}
+
+function status(text){
+ statusBox.textContent=text;
+}
+
+function stopVoice(){
+ if(pc){
+  pc.close();
+  pc=null;
+ }
+ if(localStream){
+  localStream.getTracks().forEach(t=>t.stop());
+  localStream=null;
+ }
+ voiceStatus.textContent="Voice: Not connected";
+}
+
+function leaveChat(){
+ socket.emit("leave-chat");
+ peerId=null;
+ stopVoice();
+ status("Not chatting");
+}
+
+socket.on("connect",()=>{
+ status("Connected to GhostTalK BD");
+ socket.emit("identify",{
+  deviceId,
+  name:"Guest"
+ });
+});
+
+socket.on("connect_error",()=>{
+ status("Server connection failed");
+});
+
+socket.on("online-count",count=>{
+ statusBox.textContent="🟢 Online users: "+count;
+});
+
+socket.on("searching",()=>{
+ status("🔎 Finding a stranger...");
+ addMessage("Searching for a stranger...");
+});
+
+socket.on("matched",data=>{
+ peerId=data.peerId;
+ status("🟢 Connected with "+data.peerName);
+ addMessage("You are now connected with a stranger!");
+});
+
+socket.on("partner-left",()=>{
+ peerId=null;
+ stopVoice();
+ addMessage("Stranger left the chat.");
+ status("Stranger disconnected");
+});
+
+socket.on("text-message",data=>{
+ addMessage(data.message,"other");
+});
+
+socket.on("report-success",()=>{
+ addMessage("Report submitted and user blocked.");
+});
+
+send.onclick=()=>{
+ const text=message.value.trim();
+ if(!text || !peerId)return;
+ socket.emit("text-message",{message:text});
+ addMessage(text,"me");
+ message.value="";
+};
+
+message.addEventListener("keydown",e=>{
+ if(e.key==="Enter")send.click();
+});
+
+find.onclick=()=>{
+ leaveChat();
+ chat.innerHTML="";
+ socket.emit("find-stranger");
+};
+
+leave.onclick=()=>{
+ leaveChat();
+ addMessage("You left the chat.");
+};
+
+report.onclick=()=>{
+ if(!peerId)return alert("No stranger connected.");
+ if(confirm("Report and block this stranger?")){
+  socket.emit("report-and-block",{reason:"User reported"});
+  peerId=null;
+  stopVoice();
+ }
+};
+
+voice.onclick=async()=>{
+ if(!peerId)return alert("Find a stranger first.");
+
+ try{
+  if(!localStream){
+   localStream=await navigator.mediaDevices.getUserMedia({
+    audio:true
+   });
+  }
+
+  if(!pc){
+   pc=new RTCPeerConnection({
+    iceServers:[
+     {urls:"stun:stun.l.google.com:19302"}
+    ]
+   });
+
+   localStream.getTracks().forEach(track=>{
+    pc.addTrack(track,localStream);
+   });
+
+   pc.onicecandidate=e=>{
+    if(e.candidate){
+     socket.emit("webrtc-signal",{
+      signal:{candidate:e.candidate}
+     });
+    }
+   };
+
+   pc.ontrack=e=>{
+    let audio=document.getElementById("remoteAudio");
+    if(!audio){
+     audio=document.createElement("audio");
+     audio.id="remoteAudio";
+     audio.autoplay=true;
+     document.body.appendChild(audio);
+    }
+    audio.srcObject=e.streams[0];
+   };
+
+   pc.onconnectionstatechange=()=>{
+    voiceStatus.textContent="Voice: "+pc.connectionState;
+   };
+  }
+
+  const offer=await pc.createOffer();
+  await pc.setLocalDescription(offer);
+
+  socket.emit("webrtc-signal",{
+   signal:{description:pc.localDescription}
+  });
+
+  voiceStatus.textContent="Voice: Calling...";
+ }catch(error){
+  alert("Microphone permission required: "+error.message);
+ }
+};
+
+socket.on("webrtc-signal",async data=>{
+ try{
+  if(!peerId)return;
+
+  if(!pc){
+   localStream=await navigator.mediaDevices.getUserMedia({
+    audio:true
+   });
+
+   pc=new RTCPeerConnection({
+    iceServers:[
+     {urls:"stun:stun.l.google.com:19302"}
+    ]
+   });
+
+   localStream.getTracks().forEach(track=>{
+    pc.addTrack(track,localStream);
+   });
+
+   pc.onicecandidate=e=>{
+    if(e.candidate){
+     socket.emit("webrtc-signal",{
+      signal:{candidate:e.candidate}
+     });
+    }
+   };
+
+   pc.ontrack=e=>{
+    let audio=document.getElementById("remoteAudio");
+    if(!audio){
+     audio=document.createElement("audio");
+     audio.id="remoteAudio";
+     audio.autoplay=true;
+     document.body.appendChild(audio);
+    }
+    audio.srcObject=e.streams[0];
+   };
+  }
+
+  const signal=data.signal;
+
+  if(signal.description){
+   await pc.setRemoteDescription(signal.description);
+
+   if(signal.description.type==="offer"){
+    const answer=await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    socket.emit("webrtc-signal",{
+     signal:{description:pc.localDescription}
+    });
+   }
+  }
+
+  if(signal.candidate){
+   await pc.addIceCandidate(signal.candidate);
+  }
+ }catch(error){
+  console.error(error);
+  voiceStatus.textContent="Voice connection error";
+ }
+});
+</script>
+</body>
+</html>
