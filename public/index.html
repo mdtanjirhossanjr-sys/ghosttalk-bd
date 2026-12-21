@@ -1,236 +1,268 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#080b16">
 <title>GhostTalK BD - Stranger Chat</title>
-
 <script src="/socket.io/socket.io.js"></script>
 
 <style>
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  background: #080b16;
-  color: #fff;
-  font-family: Arial, sans-serif;
-  min-height: 100vh;
-  display: flex;
-  justify-content: center;
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080b16;color:#fff;
+ font-family:Arial,sans-serif;min-height:100vh;
 }
+button,input{font:inherit}
+button{cursor:pointer;transition:.2s}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.45;cursor:not-allowed}
 
-.app {
-  width: 100%;
-  max-width: 480px;
-  min-height: 100vh;
-  background: #101629;
-  display: flex;
-  flex-direction: column;
+/* WELCOME PAGE */
+.welcome{
+ min-height:100vh;display:flex;align-items:center;
+ justify-content:center;padding:22px;
+ background:radial-gradient(circle at top,#24245a 0,#101629 42%,#080b16 85%);
 }
-
-header {
-  padding: 20px;
-  text-align: center;
-  background: #151e35;
-  border-bottom: 1px solid #273451;
+.welcome-card{
+ width:100%;max-width:480px;padding:28px 22px;
+ background:rgba(20,29,52,.94);
+ border:1px solid #35436b;border-radius:25px;
+ box-shadow:0 20px 70px #0008;
 }
-
-.logo {
-  font-size: 25px;
-  font-weight: bold;
-  color: #9b8cff;
+.welcome-logo{text-align:center;margin-bottom:22px}
+.ghost-icon{font-size:55px}
+.welcome-logo h1{
+ margin:8px 0;color:#b3a5ff;font-size:30px;
+ letter-spacing:1px;
 }
-
-header small { color: #9da9c3; }
-
-.status {
-  margin: 12px;
-  padding: 12px;
-  border-radius: 12px;
-  background: #1c2942;
-  text-align: center;
-  color: #aab8d5;
+.welcome-logo p{color:#aab8d5;font-size:14px}
+.online-pill{
+ display:block;width:max-content;margin:15px auto;
+ background:#123b34;color:#67e6c2;
+ padding:9px 17px;border-radius:30px;font-size:13px;
 }
-
-.chat {
-  flex: 1;
-  padding: 15px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-height: 250px;
+.welcome h2{font-size:19px;margin:22px 0 12px}
+.rules{
+ display:grid;gap:10px;margin:0;padding:0;list-style:none;
 }
-
-.msg {
-  max-width: 82%;
-  padding: 12px 15px;
-  border-radius: 15px;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
+.rules li{
+ background:#101a30;border:1px solid #293a5d;
+ padding:12px;border-radius:12px;
+ color:#d5def2;font-size:13px;line-height:1.5;
 }
-
-.me {
-  align-self: flex-end;
-  background: #6755e8;
+.rules li span{margin-right:7px}
+.notice{
+ color:#aab8d5;font-size:12px;line-height:1.6;
+ margin:16px 0;
 }
-
-.other {
-  align-self: flex-start;
-  background: #25344f;
+.agree-row{
+ display:flex;align-items:flex-start;gap:10px;
+ font-size:13px;line-height:1.5;color:#dbe3f6;
+ margin:18px 0;
 }
-
-.system {
-  align-self: center;
-  color: #9da9c3;
-  font-size: 13px;
-  text-align: center;
+.agree-row input{width:18px;height:18px;accent-color:#8b78ff}
+.start-btn{
+ width:100%;padding:16px;border:0;border-radius:14px;
+ color:white;font-weight:bold;font-size:16px;
+ background:linear-gradient(110deg,#6554e8,#9b69f5);
+ box-shadow:0 8px 25px #7059e855;
 }
-
-.controls {
-  padding: 15px;
-  background: #151e35;
+.welcome-footer{
+ text-align:center;margin-top:20px;
+ font-size:11px;color:#8492af;
 }
-
-.inputrow {
-  display: flex;
-  gap: 8px;
+.welcome-footer a,.footer a{
+ color:#b5a7ff;text-decoration:none;font-weight:bold;
 }
+.welcome-footer a:hover,.footer a:hover{text-decoration:underline}
 
-input {
-  min-width: 0;
-  flex: 1;
-  padding: 14px;
-  border: 1px solid #354361;
-  border-radius: 12px;
-  background: #0c1427;
-  color: white;
-  outline: none;
+/* CHAT APP */
+.app{
+ display:none;width:100%;max-width:480px;
+ min-height:100vh;margin:auto;background:#101629;
+ flex-direction:column;
 }
-
-button {
-  border: 0;
-  border-radius: 12px;
-  padding: 13px 16px;
-  background: #7561f6;
-  color: white;
-  font-weight: bold;
-  cursor: pointer;
+.app.active{display:flex}
+header{
+ padding:19px;text-align:center;
+ background:linear-gradient(130deg,#171f3c,#24204b);
+ border-bottom:1px solid #35436b;
 }
-
-button:disabled { opacity: .4; }
-
-.actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 9px;
-  margin-top: 12px;
+.logo{font-size:25px;font-weight:bold;color:#b3a5ff}
+header small{color:#aab8d5}
+.status{
+ margin:12px;padding:12px;border-radius:12px;
+ background:#1c2942;text-align:center;
+ color:#aab8d5;font-size:13px;
 }
-
-.actions button { background: #263653; }
-.actions .next { background: #7561f6; }
-.actions .danger { background: #a9364c; }
-
-#imageBtn {
-  background: #168b70;
-  padding: 10px;
-  font-size: 13px;
+.chat{
+ flex:1;padding:15px;overflow-y:auto;
+ display:flex;flex-direction:column;gap:12px;
+ min-height:250px;
 }
-
-#voiceStatus {
-  font-size: 12px;
-  color: #aab8d5;
-  margin-top: 10px;
+.msg{
+ max-width:82%;padding:12px 15px;
+ border-radius:16px;line-height:1.5;
+ overflow-wrap:anywhere;font-size:14px;
 }
-
-audio {
-  width: 100%;
-  max-width: 240px;
-  margin-top: 8px;
+.me{align-self:flex-end;background:#6755e8;border-bottom-right-radius:5px}
+.other{align-self:flex-start;background:#25344f;border-bottom-left-radius:5px}
+.system{
+ align-self:center;color:#9da9c3;
+ font-size:13px;text-align:center;
 }
-
-.image-preview {
-  max-width: 180px;
-  max-height: 130px;
-  width: auto;
-  height: auto;
-  border-radius: 10px;
-  object-fit: cover;
-  cursor: zoom-in;
+.controls{
+ padding:15px;background:#151e35;
+ border-top:1px solid #273451;
 }
-
-.image-viewer {
-  display: none;
-  position: fixed;
-  inset: 0;
-  z-index: 99999;
-  background: rgba(0,0,0,0.95);
-  align-items: center;
-  justify-content: center;
-  padding: 15px;
+.inputrow{display:flex;gap:8px}
+input[type=text],#message{
+ min-width:0;flex:1;padding:14px;
+ border:1px solid #354361;border-radius:12px;
+ background:#0c1427;color:white;outline:none;
 }
-
-.image-viewer img {
-  max-width: 100%;
-  max-height: 90vh;
-  object-fit: contain;
+input:focus{border-color:#9281ff}
+button{
+ border:0;border-radius:12px;padding:13px 16px;
+ background:#7561f6;color:white;font-weight:bold;
 }
-
-.image-viewer.show {
-  display: flex;
+#send{min-width:72px}
+.actions{
+ display:grid;grid-template-columns:1fr 1fr;
+ gap:9px;margin-top:12px;
 }
-
-footer {
-  padding: 12px;
-  text-align: center;
-  font-size: 11px;
-  color: #72809d;
+.actions button{
+ background:#263653;min-height:46px;
+ font-size:13px;
+}
+.actions .next{background:linear-gradient(110deg,#6554e8,#9274fa)}
+.actions .danger{background:#a9364c}
+#imageBtn{background:#168b70}
+#voiceStatus{font-size:12px;color:#aab8d5;margin-top:10px}
+audio{width:100%;max-width:240px;margin-top:8px}
+.image-preview{
+ max-width:180px;max-height:130px;
+ width:auto;height:auto;border-radius:10px;
+ object-fit:cover;cursor:zoom-in;
+}
+.image-viewer{
+ display:none;position:fixed;inset:0;z-index:99999;
+ background:rgba(0,0,0,.96);
+ align-items:center;justify-content:center;padding:15px;
+}
+.image-viewer img{
+ max-width:100%;max-height:90vh;object-fit:contain;
+}
+.image-viewer.show{display:flex}
+.footer{
+ padding:14px;text-align:center;font-size:11px;
+ color:#8492af;background:#151e35;
+}
+@media(max-width:360px){
+ .welcome-card{padding:22px 16px}
+ .welcome-logo h1{font-size:26px}
+ .actions button{font-size:12px;padding:11px 7px}
 }
 </style>
 </head>
 
 <body>
-<div class="app">
+
+<!-- WELCOME / RULES PAGE -->
+<section class="welcome" id="welcomePage">
+ <div class="welcome-card">
+  <div class="welcome-logo">
+   <div class="ghost-icon">👻</div>
+   <h1>GhostTalK BD</h1>
+   <p>Meet strangers. Share moments. Make connections.</p>
+  </div>
+
+  <div class="online-pill" id="welcomeOnline">
+   🟢 Connecting...
+  </div>
+
+  <h2>📜 Community Rules</h2>
+  <ul class="rules">
+   <li><span>🤝</span>সবার সঙ্গে সম্মান ও ভদ্রতার সঙ্গে কথা বলুন।</li>
+   <li><span>🚫</span>কাউকে হয়রানি, হুমকি বা বিরক্ত করবেন না।</li>
+   <li><span>🔒</span>নিজের ফোন নম্বর, ঠিকানা বা ব্যক্তিগত তথ্য শেয়ার করবেন না।</li>
+   <li><span>📵</span>অশালীন, অবৈধ বা ক্ষতিকর ছবি ও কনটেন্ট পাঠাবেন না।</li>
+   <li><span>🛡️</span>কোনো সমস্যা হলে Report & Block ব্যবহার করুন।</li>
+   <li><span>🔞</span>এই প্ল্যাটফর্ম ১৮ বছর বা তার বেশি বয়সীদের জন্য।</li>
+  </ul>
+
+  <p class="notice">
+   ⚠️ অপরিচিত ব্যক্তির সঙ্গে কথা বলার সময় সতর্ক থাকুন।
+   নিজের ব্যক্তিগত তথ্য বা পাসওয়ার্ড কাউকে দেবেন না।
+  </p>
+
+  <label class="agree-row">
+   <input type="checkbox" id="agreeRules">
+   <span>আমি নিয়মগুলো পড়েছি এবং মেনে চলতে সম্মত।</span>
+  </label>
+
+  <button class="start-btn" id="startChat" disabled>
+   I Agree & Start Chatting →
+  </button>
+
+  <div class="welcome-footer">
+   GhostTalK BD © 2026 |
+   <a href="https://www.facebook.com/yourtanjirhossen"
+      target="_blank" rel="noopener noreferrer">
+    MD TANJIR HOSSAN JR.
+   </a>
+  </div>
+ </div>
+</section>
+
+<!-- CHAT PAGE -->
+<div class="app" id="chatApp">
 
 <header>
-  <div class="logo">👻 GhostTalK BD</div>
-  <small>Talk to strangers. Make new connections.</small>
+ <div class="logo">👻 GhostTalK BD</div>
+ <small>Talk to strangers. Make new connections.</small>
 </header>
 
 <div class="status" id="status">Connecting to server...</div>
 
 <div class="chat" id="chat">
-  <div class="system">Welcome to GhostTalK BD!</div>
-  <div class="system">Find a stranger and start chatting.</div>
+ <div class="system">Welcome to GhostTalK BD!</div>
+ <div class="system">Find a stranger and start chatting.</div>
 </div>
 
 <div class="controls">
+ <div class="inputrow">
+  <input id="message" type="text"
+   placeholder="Write a message..." maxlength="1000">
+  <button id="send">Send</button>
+ </div>
 
-  <div class="inputrow">
-    <input id="message" placeholder="Write a message..." maxlength="1000">
-    <button id="send">Send</button>
-  </div>
+ <div class="actions">
+  <button class="next" id="find">🎲 Find Stranger</button>
+  <button id="leave">✖ Leave Chat</button>
+  <button id="voice">🎤 Record Voice</button>
+  <button id="imageBtn">📷 Send Photo</button>
+  <button class="danger" id="report">🚫 Report & Block</button>
+ </div>
 
-  <div class="actions">
-    <button class="next" id="find">🎲 Find Stranger</button>
-    <button id="leave">✖ Leave Chat</button>
-    <button id="voice">🎤 Record Voice</button>
-    <button id="imageBtn">📷 Send Photo</button>
-    <button class="danger" id="report">🚫 Report & Block</button>
-  </div>
-
-  <input type="file" id="imageInput" accept="image/*" hidden>
-
-  <div id="voiceStatus">Voice: Not connected</div>
+ <input type="file" id="imageInput" accept="image/*" hidden>
+ <div id="voiceStatus">Voice: Not connected</div>
 </div>
 
-<footer>
-  GhostTalK BD © 2026 | MD TANJIR HOSSAN JR.
+<footer class="footer">
+ GhostTalK BD © 2026 |
+ <a href="https://www.facebook.com/yourtanjirhossen"
+    target="_blank" rel="noopener noreferrer">
+  MD TANJIR HOSSAN JR.
+ </a>
 </footer>
+</div>
 
+<!-- FULL IMAGE VIEWER -->
+<div id="imageViewer" class="image-viewer">
+ <img id="fullImage" src="" alt="Full Image">
 </div>
 
 <script>
@@ -241,26 +273,41 @@ const socket = io();
 const chat = document.getElementById("chat");
 const statusBox = document.getElementById("status");
 const message = document.getElementById("message");
-
 const send = document.getElementById("send");
 const find = document.getElementById("find");
 const leave = document.getElementById("leave");
 const voice = document.getElementById("voice");
 const report = document.getElementById("report");
-
 const voiceStatus = document.getElementById("voiceStatus");
 const imageBtn = document.getElementById("imageBtn");
 const imageInput = document.getElementById("imageInput");
+
+// WELCOME PAGE
+const welcomePage = document.getElementById("welcomePage");
+const chatApp = document.getElementById("chatApp");
+const agreeRules = document.getElementById("agreeRules");
+const startChat = document.getElementById("startChat");
+
+agreeRules.addEventListener("change", () => {
+ startChat.disabled = !agreeRules.checked;
+});
+
+startChat.onclick = () => {
+ if (!agreeRules.checked) return;
+ welcomePage.style.display = "none";
+ chatApp.classList.add("active");
+ find.click();
+};
 
 // DEVICE ID
 let deviceId = localStorage.getItem("ghosttalk_device");
 
 if (!deviceId) {
-  deviceId = crypto.randomUUID
-    ? crypto.randomUUID()
-    : "guest-" + Date.now();
+ deviceId = crypto.randomUUID
+  ? crypto.randomUUID()
+  : "guest-" + Date.now();
 
-  localStorage.setItem("ghosttalk_device", deviceId);
+ localStorage.setItem("ghosttalk_device", deviceId);
 }
 
 // VARIABLES
@@ -271,455 +318,375 @@ let isRecording = false;
 let pendingImage = null;
 
 // MESSAGE DISPLAY
-function addMessage(text, type = "system") {
-  const div = document.createElement("div");
-  div.className = "msg " + type;
-  div.textContent = text;
-  chat.appendChild(div);
-  chat.scrollTop = chat.scrollHeight;
+function addMessage(text,type="system"){
+ const div=document.createElement("div");
+ div.className="msg "+type;
+ div.textContent=text;
+ chat.appendChild(div);
+ chat.scrollTop=chat.scrollHeight;
 }
 
-function updateStatus(text) {
-  statusBox.textContent = text;
+function updateStatus(text){
+ statusBox.textContent=text;
 }
 
 // VOICE DISPLAY
-function addVoiceMessage(audio, sender) {
-  const div = document.createElement("div");
-  div.className = "msg " + (sender === "You" ? "me" : "other");
-
-  const title = document.createElement("div");
-  title.textContent = "🎤 Voice Message - " + sender;
-
-  const player = document.createElement("audio");
-  player.controls = true;
-  player.src = audio;
-
-  div.appendChild(title);
-  div.appendChild(player);
-
-  chat.appendChild(div);
-  chat.scrollTop = chat.scrollHeight;
+function addVoiceMessage(audio,sender){
+ const div=document.createElement("div");
+ div.className="msg "+(sender==="You"?"me":"other");
+ const title=document.createElement("div");
+ title.textContent="🎤 Voice Message - "+sender;
+ const player=document.createElement("audio");
+ player.controls=true;
+ player.src=audio;
+ div.appendChild(title);
+ div.appendChild(player);
+ chat.appendChild(div);
+ chat.scrollTop=chat.scrollHeight;
 }
 
 // IMAGE DISPLAY
-function addImageMessage(imageData, sender) {
-  const div = document.createElement("div");
-  div.className = "msg " + (sender === "You" ? "me" : "other");
-
-  const title = document.createElement("div");
-  title.textContent = "📷 Photo - " + sender;
-
-  const img = document.createElement("img");
-  img.src = imageData;
-  img.className = "image-preview";
-  img.alt = "Shared photo";
-  img.loading = "lazy";
-
-  div.appendChild(title);
-  div.appendChild(img);
-
-  chat.appendChild(div);
-  chat.scrollTop = chat.scrollHeight;
+function addImageMessage(imageData,sender){
+ if(!imageData)return;
+ const div=document.createElement("div");
+ div.className="msg "+(sender==="You"?"me":"other");
+ const title=document.createElement("div");
+ title.textContent="📷 Photo - "+sender;
+ const img=document.createElement("img");
+ img.src=imageData;
+ img.className="image-preview";
+ img.alt="Shared photo";
+ img.loading="lazy";
+ div.appendChild(title);
+ div.appendChild(img);
+ chat.appendChild(div);
+ chat.scrollTop=chat.scrollHeight;
 }
 
 // SOCKET CONNECTION
-socket.on("connect", () => {
-  updateStatus("Connected to GhostTalK BD");
-
-  socket.emit("identify", {
-    deviceId: deviceId,
-    name: "Guest"
-  });
+socket.on("connect",()=>{
+ updateStatus("Connected to GhostTalK BD");
+ socket.emit("identify",{deviceId:deviceId,name:"Guest"});
 });
 
-socket.on("connect_error", () => {
-  updateStatus("Server connection failed");
+socket.on("connect_error",()=>{
+ updateStatus("Server connection failed");
 });
 
-socket.on("disconnect", () => {
-  updateStatus("Disconnected from server");
-  peerId = null;
-  pendingImage = null;
+socket.on("disconnect",()=>{
+ updateStatus("Disconnected from server");
+ peerId=null;
+ pendingImage=null;
 });
 
 // ONLINE COUNT
-socket.on("online-count", (count) => {
-  updateStatus("🟢 Online users: " + count);
+socket.on("online-count",(count)=>{
+ updateStatus("🟢 Online users: "+count);
+ document.getElementById("welcomeOnline").textContent=
+  "🟢 "+count+" users online";
 });
 
 // SEARCHING
-socket.on("searching", () => {
-  updateStatus("🔎 Finding a stranger...");
-  addMessage("Searching for a stranger...");
+socket.on("searching",()=>{
+ updateStatus("🔎 Finding a stranger...");
+ addMessage("Searching for a stranger...");
 });
 
 // MATCHED
-socket.on("matched", (data) => {
-  peerId = data.peerId;
-  updateStatus("🟢 Connected with " + (data.peerName || "Stranger"));
-  addMessage("You are now connected with a stranger!");
+socket.on("matched",(data)=>{
+ peerId=data.peerId;
+ updateStatus("🟢 Connected with "+(data.peerName||"Stranger"));
+ addMessage("You are now connected with a stranger!");
 });
 
 // PARTNER LEFT
-socket.on("partner-left", () => {
-  peerId = null;
-  pendingImage = null;
-  stopRecording();
-
-  updateStatus("Stranger disconnected");
-  addMessage("Stranger left the chat.");
+socket.on("partner-left",()=>{
+ peerId=null;
+ pendingImage=null;
+ stopRecording();
+ updateStatus("Stranger disconnected");
+ addMessage("Stranger left the chat.");
 });
 
 // RECEIVE TEXT
-socket.on("text-message", (data) => {
-  if (!data || !data.message) return;
-  addMessage(data.message, "other");
+socket.on("text-message",(data)=>{
+ if(!data||!data.message)return;
+ addMessage(data.message,"other");
 });
 
 // RECEIVE VOICE
-socket.on("voice-message", (data) => {
-  if (!data || !data.audio) return;
-  addVoiceMessage(data.audio, "Stranger");
+socket.on("voice-message",(data)=>{
+ if(!data||!data.audio)return;
+ addVoiceMessage(data.audio,"Stranger");
 });
 
 // VOICE SENT
-socket.on("voice-sent", (data) => {
-  if (data && data.success) {
-    voiceStatus.textContent = "✅ Voice delivered successfully!";
-  }
+socket.on("voice-sent",(data)=>{
+ if(data&&data.success){
+  voiceStatus.textContent="✅ Voice delivered successfully!";
+ }
 });
 
 // VOICE ERROR
-socket.on("voice-error", (data) => {
-  voiceStatus.textContent = "❌ Voice sending failed";
-  alert(data?.message || "Voice message could not be sent.");
+socket.on("voice-error",(data)=>{
+ voiceStatus.textContent="❌ Voice sending failed";
+ alert(data?.message||"Voice message could not be sent.");
 });
 
 // RECEIVE IMAGE
-socket.on("image-message", (data) => {
-  if (!data || !data.image) return;
-  addImageMessage(data.image, "Stranger");
+socket.on("image-message",(data)=>{
+ if(!data||!data.image)return;
+ addImageMessage(data.image,"Stranger");
 });
 
-// IMAGE SENT CONFIRMATION
-socket.on("image-sent", (data) => {
-  if (data && data.success) {
-    addImageMessage(pendingImage, "You");
-    pendingImage = null;
-    imageBtn.disabled = false;
-    imageBtn.textContent = "📷 Send Photo";
-    voiceStatus.textContent = "✅ Photo delivered successfully!";
-  }
+// IMAGE SENT
+socket.on("image-sent",(data)=>{
+ if(data&&data.success&&pendingImage){
+  addImageMessage(pendingImage,"You");
+  pendingImage=null;
+  imageBtn.disabled=false;
+  imageBtn.textContent="📷 Send Photo";
+  voiceStatus.textContent="✅ Photo delivered successfully!";
+ }
 });
 
 // IMAGE ERROR
-socket.on("image-error", (data) => {
-  pendingImage = null;
-  imageBtn.disabled = false;
-  imageBtn.textContent = "📷 Send Photo";
-
-  alert(data?.message || "Photo sending failed.");
+socket.on("image-error",(data)=>{
+ pendingImage=null;
+ imageBtn.disabled=false;
+ imageBtn.textContent="📷 Send Photo";
+ alert(data?.message||"Photo sending failed.");
 });
 
 // REPORT SUCCESS
-socket.on("report-success", () => {
-  addMessage("Report submitted and user blocked.");
+socket.on("report-success",()=>{
+ addMessage("Report submitted and user blocked.");
 });
 
 // SEND TEXT
-send.onclick = () => {
-  const text = message.value.trim();
-
-  if (!text) return;
-
-  if (!peerId) {
-    alert("আগে একজন Stranger খুঁজে নাও!");
-    return;
-  }
-
-  if (!socket.connected) {
-    alert("Server disconnected!");
-    return;
-  }
-
-  socket.emit("text-message", { message: text });
-  addMessage(text, "me");
-  message.value = "";
+send.onclick=()=>{
+ const text=message.value.trim();
+ if(!text)return;
+ if(!peerId){alert("আগে একজন Stranger খুঁজে নাও!");return;}
+ if(!socket.connected){alert("Server disconnected!");return;}
+ socket.emit("text-message",{message:text});
+ addMessage(text,"me");
+ message.value="";
 };
 
-message.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") send.click();
+message.addEventListener("keydown",(e)=>{
+ if(e.key==="Enter")send.click();
 });
 
 // SEND IMAGE
-imageBtn.onclick = () => {
-  if (!peerId) {
-    alert("আগে একজন Stranger খুঁজে নাও!");
-    return;
-  }
-
-  if (!socket.connected) {
-    alert("Server disconnected!");
-    return;
-  }
-
-  imageInput.click();
+imageBtn.onclick=()=>{
+ if(!peerId){alert("আগে একজন Stranger খুঁজে নাও!");return;}
+ if(!socket.connected){alert("Server disconnected!");return;}
+ imageInput.click();
 };
 
-imageInput.onchange = async () => {
-  const file = imageInput.files[0];
-  if (!file) return;
+imageInput.onchange=async()=>{
+ const file=imageInput.files[0];
+ if(!file)return;
 
-  if (!file.type.startsWith("image/")) {
-    alert("শুধু ছবি পাঠানো যাবে!");
-    imageInput.value = "";
-    return;
+ if(!file.type.startsWith("image/")){
+  alert("শুধু ছবি পাঠানো যাবে!");
+  imageInput.value="";
+  return;
+ }
+
+ if(file.size>10*1024*1024){
+  alert("১০ MB-এর ছোট ছবি নির্বাচন করো!");
+  imageInput.value="";
+  return;
+ }
+
+ if(!peerId||!socket.connected){
+  alert("Stranger disconnected!");
+  imageInput.value="";
+  return;
+ }
+
+ imageBtn.disabled=true;
+ imageBtn.textContent="Sending...";
+ let objectURL=null;
+
+ try{
+  const img=new Image();
+  objectURL=URL.createObjectURL(file);
+  img.src=objectURL;
+
+  await new Promise((resolve,reject)=>{
+   img.onload=resolve;
+   img.onerror=reject;
+  });
+
+  const canvas=document.createElement("canvas");
+  const maxSize=600;
+  const scale=Math.min(1,maxSize/Math.max(img.width,img.height));
+  canvas.width=Math.round(img.width*scale);
+  canvas.height=Math.round(img.height*scale);
+
+  const ctx=canvas.getContext("2d");
+  ctx.drawImage(img,0,0,canvas.width,canvas.height);
+
+  URL.revokeObjectURL(objectURL);
+  objectURL=null;
+
+  const imageData=canvas.toDataURL("image/jpeg",0.45);
+
+  if(imageData.length>1500000){
+   throw new Error("ছবিটি অনেক বড়। অন্য ছবি নির্বাচন করো।");
   }
 
-  if (file.size > 10 * 1024 * 1024) {
-    alert("১০ MB-এর ছোট ছবি নির্বাচন করো!");
-    imageInput.value = "";
-    return;
+  if(!socket.connected||!peerId){
+   throw new Error("Stranger disconnected.");
   }
 
-  if (!peerId || !socket.connected) {
-    alert("Stranger disconnected!");
-    imageInput.value = "";
-    return;
-  }
+  pendingImage=imageData;
+  socket.emit("image-message",{image:imageData});
+  voiceStatus.textContent="Sending photo...";
 
-  imageBtn.disabled = true;
-  imageBtn.textContent = "Sending...";
-
-  let objectURL = null;
-
-  try {
-    const img = new Image();
-    objectURL = URL.createObjectURL(file);
-    img.src = objectURL;
-
-    await new Promise((resolve, reject) => {
-      img.onload = resolve;
-      img.onerror = reject;
-    });
-
-    const canvas = document.createElement("canvas");
-    const maxSize = 600;
-    const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
-
-    canvas.width = Math.round(img.width * scale);
-    canvas.height = Math.round(img.height * scale);
-
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-    URL.revokeObjectURL(objectURL);
-    objectURL = null;
-
-    const imageData = canvas.toDataURL("image/jpeg", 0.45);
-
-    if (imageData.length > 1500000) {
-      throw new Error("ছবিটি অনেক বড়। অন্য ছবি নির্বাচন করো।");
-    }
-
-    if (!socket.connected || !peerId) {
-      throw new Error("Stranger disconnected.");
-    }
-
-    pendingImage = imageData;
-
-    socket.emit("image-message", {
-      image: imageData
-    });
-
-    voiceStatus.textContent = "Sending photo...";
-
-  } catch (error) {
-    pendingImage = null;
-    alert(error.message || "ছবি পাঠানো যায়নি!");
-    imageBtn.disabled = false;
-    imageBtn.textContent = "📷 Send Photo";
-  } finally {
-    if (objectURL) URL.revokeObjectURL(objectURL);
-    imageInput.value = "";
-  }
+ }catch(error){
+  pendingImage=null;
+  alert(error.message||"ছবি পাঠানো যায়নি!");
+  imageBtn.disabled=false;
+  imageBtn.textContent="📷 Send Photo";
+ }finally{
+  if(objectURL)URL.revokeObjectURL(objectURL);
+  imageInput.value="";
+ }
 };
 
 // FIND STRANGER
-find.onclick = () => {
-  if (!socket.connected) {
-    alert("Server connection নেই!");
-    return;
-  }
-
-  peerId = null;
-  pendingImage = null;
-  stopRecording();
-
-  chat.innerHTML = "";
-  updateStatus("Finding a stranger...");
-
-  socket.emit("find-stranger");
+find.onclick=()=>{
+ if(!socket.connected){alert("Server connection নেই!");return;}
+ peerId=null;
+ pendingImage=null;
+ stopRecording();
+ chat.innerHTML="";
+ updateStatus("Finding a stranger...");
+ socket.emit("find-stranger");
 };
 
 // LEAVE CHAT
-function leaveChat() {
-  socket.emit("leave-chat");
-
-  peerId = null;
-  pendingImage = null;
-  stopRecording();
-
-  updateStatus("Not chatting");
+function leaveChat(){
+ socket.emit("leave-chat");
+ peerId=null;
+ pendingImage=null;
+ stopRecording();
+ updateStatus("Not chatting");
 }
 
-leave.onclick = () => {
-  leaveChat();
-  addMessage("You left the chat.");
+leave.onclick=()=>{
+ leaveChat();
+ addMessage("You left the chat.");
 };
 
 // REPORT AND BLOCK
-report.onclick = () => {
-  if (!peerId) {
-    alert("No stranger connected.");
-    return;
-  }
-
-  if (confirm("Report and block this stranger?")) {
-    socket.emit("report-and-block", {
-      reason: "User reported"
-    });
-
-    peerId = null;
-    pendingImage = null;
-    stopRecording();
-
-    updateStatus("User blocked");
-  }
+report.onclick=()=>{
+ if(!peerId){alert("No stranger connected.");return;}
+ if(confirm("Report and block this stranger?")){
+  socket.emit("report-and-block",{reason:"User reported"});
+  peerId=null;
+  pendingImage=null;
+  stopRecording();
+  updateStatus("User blocked");
+ }
 };
 
 // STOP RECORDING
-function stopRecording() {
-  if (mediaRecorder && mediaRecorder.state !== "inactive") {
-    mediaRecorder.stop();
-  }
-
-  isRecording = false;
-  voice.textContent = "🎤 Record Voice";
-  voiceStatus.textContent = "Voice: Not connected";
+function stopRecording(){
+ if(mediaRecorder&&mediaRecorder.state!=="inactive"){
+  mediaRecorder.stop();
+ }
+ isRecording=false;
+ voice.textContent="🎤 Record Voice";
+ voiceStatus.textContent="Voice: Not connected";
 }
 
 // VOICE MESSAGE BUTTON
-voice.onclick = async () => {
-  if (!peerId) {
-    alert("আগে একজন Stranger খুঁজে নাও!");
+voice.onclick=async()=>{
+ if(!peerId){alert("আগে একজন Stranger খুঁজে নাও!");return;}
+
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+  alert("Microphone requires HTTPS connection.");
+  return;
+ }
+
+ if(isRecording&&mediaRecorder){
+  mediaRecorder.stop();
+  return;
+ }
+
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  audioChunks=[];
+
+  const mimeType=MediaRecorder.isTypeSupported("audio/webm")
+   ?"audio/webm":"";
+
+  mediaRecorder=new MediaRecorder(
+   stream,mimeType?{mimeType:mimeType}:{}
+  );
+
+  mediaRecorder.ondataavailable=(event)=>{
+   if(event.data.size>0)audioChunks.push(event.data);
+  };
+
+  mediaRecorder.onstop=()=>{
+   const audioBlob=new Blob(audioChunks,{type:mediaRecorder.mimeType});
+   stream.getTracks().forEach(track=>track.stop());
+   isRecording=false;
+   voice.textContent="🎤 Record Voice";
+
+   if(audioBlob.size>450000){
+    alert("Voice too large. Record a shorter message.");
+    voiceStatus.textContent="Voice: Not connected";
     return;
-  }
+   }
 
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    alert("Microphone requires HTTPS connection.");
+   if(!peerId||!socket.connected){
+    voiceStatus.textContent="Voice: Not connected";
     return;
-  }
+   }
 
-  if (isRecording && mediaRecorder) {
-    mediaRecorder.stop();
-    return;
-  }
+   const reader=new FileReader();
+   reader.onloadend=()=>{
+    const audio=reader.result;
+    if(!socket.connected||!peerId){
+     voiceStatus.textContent="❌ Stranger disconnected";
+     return;
+    }
+    voiceStatus.textContent="Sending voice...";
+    socket.emit("voice-message",{audio:audio});
+    addVoiceMessage(audio,"You");
+   };
+   reader.readAsDataURL(audioBlob);
+  };
 
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: true
-    });
+  mediaRecorder.start();
+  isRecording=true;
+  voice.textContent="⏹ Stop & Send";
+  voiceStatus.textContent="🔴 Recording...";
 
-    audioChunks = [];
-
-    const mimeType = MediaRecorder.isTypeSupported("audio/webm")
-      ? "audio/webm"
-      : "";
-
-    mediaRecorder = new MediaRecorder(
-      stream,
-      mimeType ? { mimeType: mimeType } : {}
-    );
-
-    mediaRecorder.ondataavailable = (event) => {
-      if (event.data.size > 0) {
-        audioChunks.push(event.data);
-      }
-    };
-
-    mediaRecorder.onstop = () => {
-      const audioBlob = new Blob(audioChunks, {
-        type: mediaRecorder.mimeType
-      });
-
-      stream.getTracks().forEach(track => track.stop());
-
-      isRecording = false;
-      voice.textContent = "🎤 Record Voice";
-
-      if (audioBlob.size > 450000) {
-        alert("Voice too large. Record a shorter message.");
-        voiceStatus.textContent = "Voice: Not connected";
-        return;
-      }
-
-      if (!peerId || !socket.connected) {
-        voiceStatus.textContent = "Voice: Not connected";
-        return;
-      }
-
-      const reader = new FileReader();
-
-      reader.onloadend = () => {
-        const audio = reader.result;
-
-        if (!socket.connected || !peerId) {
-          voiceStatus.textContent = "❌ Stranger disconnected";
-          return;
-        }
-
-        voiceStatus.textContent = "Sending voice...";
-
-        socket.emit("voice-message", {
-          audio: audio
-        });
-
-        addVoiceMessage(audio, "You");
-      };
-
-      reader.readAsDataURL(audioBlob);
-    };
-
-    mediaRecorder.start();
-
-    isRecording = true;
-    voice.textContent = "⏹ Stop & Send";
-    voiceStatus.textContent = "🔴 Recording...";
-
-  } catch (error) {
-    alert("Microphone permission required: " + error.message);
-  }
+ }catch(error){
+  alert("Microphone permission required: "+error.message);
+ }
 };
 
-</script>
-  <div id="imageViewer" class="image-viewer">
-  <img id="fullImage" src="" alt="Full Image">
-</div>
-
-<script>
-document.addEventListener("click", function(e) {
-  if (e.target.classList.contains("image-preview")) {
-    document.getElementById("fullImage").src = e.target.src;
-    document.getElementById("imageViewer").classList.add("show");
-  }
-
-  if (e.target.id === "imageViewer") {
-    e.target.classList.remove("show");
-    document.getElementById("fullImage").src = "";
-  }
+// FULL IMAGE VIEWER
+document.addEventListener("click",(e)=>{
+ if(e.target.classList.contains("image-preview")){
+  document.getElementById("fullImage").src=e.target.src;
+  document.getElementById("imageViewer").classList.add("show");
+ }
+ if(e.target.id==="imageViewer"){
+  e.target.classList.remove("show");
+  document.getElementById("fullImage").src="";
+ }
 });
 </script>
+
 </body>
 </html>
