@@ -23,6 +23,11 @@ const PORT = process.env.PORT || 3000;
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 const ADMIN_SESSION_SECRET = process.env.ADMIN_SESSION_SECRET;
+console.log("Admin Environment Check:", {
+  username: !!ADMIN_USERNAME,
+  password: !!ADMIN_PASSWORD,
+  sessionSecret: !!ADMIN_SESSION_SECRET
+});
 
 const users = new Map();
 const waiting = [];
