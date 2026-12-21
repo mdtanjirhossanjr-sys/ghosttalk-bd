@@ -8,74 +8,154 @@
 <title>GhostTalK BD - Stranger Chat</title>
 
 <script src="/socket.io/socket.io.js"></script>
-const socket = io();
-</script>
 
 <style>
 *{box-sizing:border-box}
+
 body{
- margin:0;background:#080b16;color:#fff;
- font-family:Arial,sans-serif;min-height:100vh;
- display:flex;justify-content:center;
+ margin:0;
+ background:#080b16;
+ color:#fff;
+ font-family:Arial,sans-serif;
+ min-height:100vh;
+ display:flex;
+ justify-content:center;
 }
+
 .app{
- width:100%;max-width:480px;min-height:100vh;
- background:#101629;display:flex;flex-direction:column;
+ width:100%;
+ max-width:480px;
+ min-height:100vh;
+ background:#101629;
+ display:flex;
+ flex-direction:column;
 }
+
 header{
- padding:20px;text-align:center;
- background:#151e35;border-bottom:1px solid #273451;
+ padding:20px;
+ text-align:center;
+ background:#151e35;
+ border-bottom:1px solid #273451;
 }
-.logo{font-size:25px;font-weight:bold;color:#9b8cff}
+
+.logo{
+ font-size:25px;
+ font-weight:bold;
+ color:#9b8cff;
+}
+
 header small{color:#9da9c3}
+
 .status{
- margin:12px;padding:12px;border-radius:12px;
- background:#1c2942;text-align:center;color:#aab8d5;
+ margin:12px;
+ padding:12px;
+ border-radius:12px;
+ background:#1c2942;
+ text-align:center;
+ color:#aab8d5;
 }
-.online{color:#43e69a}
+
 .chat{
- flex:1;padding:15px;overflow-y:auto;
- display:flex;flex-direction:column;gap:12px;
+ flex:1;
+ padding:15px;
+ overflow-y:auto;
+ display:flex;
+ flex-direction:column;
+ gap:12px;
  min-height:250px;
 }
+
 .msg{
- max-width:82%;padding:12px 15px;border-radius:15px;
- line-height:1.4;overflow-wrap:anywhere;
+ max-width:82%;
+ padding:12px 15px;
+ border-radius:15px;
+ line-height:1.4;
+ overflow-wrap:anywhere;
 }
-.me{align-self:flex-end;background:#6755e8}
-.other{align-self:flex-start;background:#25344f}
+
+.me{
+ align-self:flex-end;
+ background:#6755e8;
+}
+
+.other{
+ align-self:flex-start;
+ background:#25344f;
+}
+
 .system{
- align-self:center;color:#9da9c3;font-size:13px;
+ align-self:center;
+ color:#9da9c3;
+ font-size:13px;
  text-align:center;
 }
-.controls{padding:15px;background:#151e35}
-.inputrow{display:flex;gap:8px}
+
+.controls{
+ padding:15px;
+ background:#151e35;
+}
+
+.inputrow{
+ display:flex;
+ gap:8px;
+}
+
 input{
- min-width:0;flex:1;padding:14px;border:1px solid #354361;
- border-radius:12px;background:#0c1427;color:white;
+ min-width:0;
+ flex:1;
+ padding:14px;
+ border:1px solid #354361;
+ border-radius:12px;
+ background:#0c1427;
+ color:white;
  outline:none;
 }
+
 button{
- border:0;border-radius:12px;padding:13px 16px;
- background:#7561f6;color:white;font-weight:bold;
+ border:0;
+ border-radius:12px;
+ padding:13px 16px;
+ background:#7561f6;
+ color:white;
+ font-weight:bold;
  cursor:pointer;
 }
+
 button:disabled{opacity:.4}
+
 .actions{
- display:grid;grid-template-columns:1fr 1fr;
- gap:9px;margin-top:12px;
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:9px;
+ margin-top:12px;
 }
+
 .actions button{background:#263653}
 .actions .next{background:#7561f6}
 .actions .danger{background:#a9364c}
-#voiceStatus{font-size:12px;color:#aab8d5;margin-top:10px}
+
+#voiceStatus{
+ font-size:12px;
+ color:#aab8d5;
+ margin-top:10px;
+}
+
+audio{
+ width:100%;
+ margin-top:8px;
+}
+
 footer{
- padding:12px;text-align:center;font-size:11px;color:#72809d
+ padding:12px;
+ text-align:center;
+ font-size:11px;
+ color:#72809d;
 }
 </style>
 </head>
 
 <body>
+
 <div class="app">
 
 <header>
@@ -95,7 +175,9 @@ footer{
 <div class="controls">
 
  <div class="inputrow">
-  <input id="message" placeholder="Write a message..." maxlength="1000">
+  <input id="message"
+   placeholder="Write a message..."
+   maxlength="1000">
   <button id="send">Send</button>
  </div>
 
@@ -113,329 +195,394 @@ footer{
 <footer>
  GhostTalK BD © 2026 | MD TANJIR HOSSAN JR.
 </footer>
+
 </div>
 
 <script>
+
+// SOCKET CONNECTION
 const socket = io();
+
+// ELEMENTS
 const chat = document.getElementById("chat");
 const statusBox = document.getElementById("status");
 const message = document.getElementById("message");
+
 const send = document.getElementById("send");
 const find = document.getElementById("find");
 const leave = document.getElementById("leave");
 const voice = document.getElementById("voice");
 const report = document.getElementById("report");
+
 const voiceStatus = document.getElementById("voiceStatus");
- socket.on("connect", () => {
-  statusBox.textContent = "Connected to GhostTalK BD";
-});
 
-socket.on("connect_error", (error) => {
-  statusBox.textContent = "Server connection failed: " + error.message;
-});
-
-socket.on("disconnect", () => {
-  statusBox.textContent = "Disconnected from server";
-});
-
-let peerId = null;
- let mediaRecorder = null;
-let audioChunks = [];
-let isRecording = false;
-let pc = null;
-let localStream = null;
+// USER DEVICE ID
 let deviceId = localStorage.getItem("ghosttalk_device");
 
 if(!deviceId){
  deviceId = crypto.randomUUID
  ? crypto.randomUUID()
- : "guest-"+Date.now()+"-"+Math.random();
+ : "guest-" + Date.now();
+
  localStorage.setItem("ghosttalk_device",deviceId);
 }
 
+// CHAT VARIABLES
+let peerId = null;
+let mediaRecorder = null;
+let audioChunks = [];
+let isRecording = false;
+
+// MESSAGE FUNCTION
 function addMessage(text,type="system"){
- const div=document.createElement("div");
- div.className=type;
- div.textContent=text;
+
+ const div = document.createElement("div");
+
+ div.className = "msg " + type;
+ div.textContent = text;
+
  chat.appendChild(div);
- chat.scrollTop=chat.scrollHeight;
-}
- function addVoiceMessage(audio, sender) {
-  const div = document.createElement("div");
-  div.className = "other";
-
-  const title = document.createElement("div");
-  title.textContent = "🎤 Voice Message - " + sender;
-
-  const player = document.createElement("audio");
-  player.controls = true;
-  player.src = audio;
-  player.style.width = "100%";
-
-  div.appendChild(title);
-  div.appendChild(player);
-
-  chat.appendChild(div);
-  chat.scrollTop = chat.scrollHeight;
+ chat.scrollTop = chat.scrollHeight;
 }
 
-function status(text){
- statusBox.textContent=text;
+// VOICE MESSAGE DISPLAY
+function addVoiceMessage(audio,sender){
+
+ const div = document.createElement("div");
+ div.className = "msg " + (sender === "You" ? "me" : "other");
+
+ const title = document.createElement("div");
+ title.textContent = "🎤 Voice Message - " + sender;
+
+ const player = document.createElement("audio");
+ player.controls = true;
+ player.src = audio;
+
+ div.appendChild(title);
+ div.appendChild(player);
+
+ chat.appendChild(div);
+ chat.scrollTop = chat.scrollHeight;
 }
 
-function stopVoice(){
- if(pc){
-  pc.close();
-  pc=null;
- }
- if(localStream){
-  localStream.getTracks().forEach(t=>t.stop());
-  localStream=null;
- }
- voiceStatus.textContent="Voice: Not connected";
+// STATUS
+function updateStatus(text){
+ statusBox.textContent = text;
 }
 
-function leaveChat(){
- socket.emit("leave-chat");
- peerId=null;
- stopVoice();
- status("Not chatting");
-}
-
+// SOCKET CONNECT
 socket.on("connect",()=>{
- status("Connected to GhostTalK BD");
+
+ updateStatus("Connected to GhostTalK BD");
+
  socket.emit("identify",{
-  deviceId,
+  deviceId:deviceId,
   name:"Guest"
  });
+
 });
 
 socket.on("connect_error",()=>{
- status("Server connection failed");
+ updateStatus("Server connection failed");
 });
 
-socket.on("online-count",count=>{
- statusBox.textContent="🟢 Online users: "+count;
+socket.on("disconnect",()=>{
+ updateStatus("Disconnected from server");
 });
 
+// ONLINE USERS
+socket.on("online-count",(count)=>{
+ updateStatus("🟢 Online users: " + count);
+});
+
+// SEARCHING
 socket.on("searching",()=>{
- status("🔎 Finding a stranger...");
+ updateStatus("🔎 Finding a stranger...");
  addMessage("Searching for a stranger...");
 });
 
-socket.on("matched",data=>{
- peerId=data.peerId;
- status("🟢 Connected with "+data.peerName);
+// MATCHED
+socket.on("matched",(data)=>{
+
+ peerId = data.peerId;
+
+ updateStatus("🟢 Connected with " + (data.peerName || "Stranger"));
+
  addMessage("You are now connected with a stranger!");
+
 });
 
+// PARTNER LEFT
 socket.on("partner-left",()=>{
- peerId=null;
- stopVoice();
+
+ peerId = null;
+
+ stopRecording();
+
+ updateStatus("Stranger disconnected");
+
  addMessage("Stranger left the chat.");
- status("Stranger disconnected");
+
 });
 
-socket.on("text-message",data=>{
+// RECEIVE TEXT
+socket.on("text-message",(data)=>{
+
+ if(!data || !data.message) return;
+
  addMessage(data.message,"other");
+
 });
 
+// RECEIVE VOICE
+socket.on("voice-message",(data)=>{
+
+ if(!data || !data.audio) return;
+
+ addVoiceMessage(data.audio,"Stranger");
+
+});
+
+// REPORT SUCCESS
 socket.on("report-success",()=>{
+
  addMessage("Report submitted and user blocked.");
+
 });
 
-send.onclick=()=>{
- const text=message.value.trim();
- if(!text || !peerId)return;
- socket.emit("text-message",{message:text});
- addMessage(text,"me");
- message.value="";
-};
+// SEND TEXT
+send.onclick = ()=>{
 
-message.addEventListener("keydown",e=>{
- if(e.key==="Enter")send.click();
-});
+ const text = message.value.trim();
 
-find.onclick=()=>{
- leaveChat();
- chat.innerHTML="";
- socket.emit("find-stranger");
-};
-
-leave.onclick=()=>{
- leaveChat();
- addMessage("You left the chat.");
-};
-
-report.onclick=()=>{
- if(!peerId)return alert("No stranger connected.");
- if(confirm("Report and block this stranger?")){
-  socket.emit("report-and-block",{reason:"User reported"});
-  peerId=null;
-  stopVoice();
+ if(!text){
+  return;
  }
-};
- 
-.onclick = async () => {
-  if (!peerId) {
-    alert("আগে একজন Stranger খুঁজে নাও!");
-    return;
-  }
 
-  if (isRecording && mediaRecorder) {
-    mediaRecorder.stop();
-    return;
-  }
+ if(!peerId){
+  alert("আগে একজন Stranger খুঁজে নাও!");
+  return;
+ }
 
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: true
-    });
+ if(!socket.connected){
+  alert("Server disconnected!");
+  return;
+ }
 
-    audioChunks = [];
+ socket.emit("text-message",{
+  message:text
+ });
 
-    let mimeType = MediaRecorder.isTypeSupported("audio/webm")
-      ? "audio/webm"
-      : "";
+ addMessage(text,"me");
 
-    mediaRecorder = new MediaRecorder(
-      stream,
-      mimeType ? { mimeType } : {}
-    );
+ message.value = "";
 
-    mediaRecorder.ondataavailable = event => {
-      if (event.data.size > 0) {
-        audioChunks.push(event.data);
-      }
-    };
-
-    mediaRecorder.onstop = () => {
-      const audioBlob = new Blob(audioChunks, {
-        type: mediaRecorder.mimeType
-      });
-
-      stream.getTracks().forEach(track => track.stop());
-
-      if (audioBlob.size > 450000) {
-        alert("ভয়েসটি অনেক বড় হয়েছে। ছোট করে রেকর্ড করো।");
-        voice.textContent = "🎤 Record Voice";
-        isRecording = false;
-        return;
-      }
-
-      const reader = new FileReader();
-
-      reader.onloadend = () => {
-        const audio = reader.result;
-
-        socket.emit("voice-message", { audio });
-
-        addVoiceMessage(audio, "You");
-
-        voice.textContent = "🎤 Record Voice";
-        isRecording = false;
-      };
-
-      reader.readAsDataURL(audioBlob);
-    };
-
-    mediaRecorder.start();
-    isRecording = true;
-    voice.textContent = "⏹ Stop & Send";
-    voiceStatus.textContent = "Recording...";
-
-  } catch (error) {
-    alert("Microphone permission দিন: " + error.message);
-  }
 };
 
-   pc.ontrack=e=>{
-    let audio=document.getElementById("remoteAudio");
-    if(!audio){
-     audio=document.createElement("audio");
-     audio.id="remoteAudio";
-     audio.autoplay=true;
-     document.body.appendChild(audio);
-    }
-    audio.srcObject=e.streams[0];
-   };
+// ENTER TO SEND
+message.addEventListener("keydown",(e)=>{
 
-   pc.onconnectionstatechange=()=>{
-    voiceStatus.textContent="Voice: "+pc.connectionState;
-   };
-  }
+ if(e.key === "Enter"){
+  send.click();
+ }
 
-  const offer=await pc.createOffer();
-  await pc.setLocalDescription(offer);
+});
 
-  socket.emit("webrtc-signal",{
-   signal:{description:pc.localDescription}
+// FIND STRANGER
+find.onclick = ()=>{
+
+ if(!socket.connected){
+  alert("Server connection নেই!");
+  return;
+ }
+
+ peerId = null;
+
+ stopRecording();
+
+ chat.innerHTML = "";
+
+ updateStatus("Finding a stranger...");
+
+ socket.emit("find-stranger");
+
+};
+
+// LEAVE CHAT
+function leaveChat(){
+
+ socket.emit("leave-chat");
+
+ peerId = null;
+
+ stopRecording();
+
+ updateStatus("Not chatting");
+
+}
+
+leave.onclick = ()=>{
+
+ leaveChat();
+
+ addMessage("You left the chat.");
+
+};
+
+// REPORT AND BLOCK
+report.onclick = ()=>{
+
+ if(!peerId){
+  alert("No stranger connected.");
+  return;
+ }
+
+ if(confirm("Report and block this stranger?")){
+
+  socket.emit("report-and-block",{
+   reason:"User reported"
   });
 
-  voiceStatus.textContent="Voice: Calling...";
- }catch(error){
-  alert("Microphone permission required: "+error.message);
+  peerId = null;
+
+  stopRecording();
+
+  updateStatus("User blocked");
+
  }
+
 };
 
-socket.on("voice-message", data => {
-  if (!data || !data.audio) return;
+// STOP RECORDING
+function stopRecording(){
 
-  addVoiceMessage(data.audio, "Stranger");
-});
-
-   pc=new RTCPeerConnection({
-    iceServers:[
-     {urls:"stun:stun.l.google.com:19302"}
-    ]
-   });
-
-   localStream.getTracks().forEach(track=>{
-    pc.addTrack(track,localStream);
-   });
-
-   pc.onicecandidate=e=>{
-    if(e.candidate){
-     socket.emit("webrtc-signal",{
-      signal:{candidate:e.candidate}
-     });
-    }
-   };
-
-   pc.ontrack=e=>{
-    let audio=document.getElementById("remoteAudio");
-    if(!audio){
-     audio=document.createElement("audio");
-     audio.id="remoteAudio";
-     audio.autoplay=true;
-     document.body.appendChild(audio);
-    }
-    audio.srcObject=e.streams[0];
-   };
-  }
-
-  const signal=data.signal;
-
-  if(signal.description){
-   await pc.setRemoteDescription(signal.description);
-
-   if(signal.description.type==="offer"){
-    const answer=await pc.createAnswer();
-    await pc.setLocalDescription(answer);
-    socket.emit("webrtc-signal",{
-     signal:{description:pc.localDescription}
-    });
-   }
-  }
-
-  if(signal.candidate){
-   await pc.addIceCandidate(signal.candidate);
-  }
- }catch(error){
-  console.error(error);
-  voiceStatus.textContent="Voice connection error";
+ if(mediaRecorder && mediaRecorder.state !== "inactive"){
+  mediaRecorder.stop();
  }
-});
+
+ isRecording = false;
+
+ voice.textContent = "🎤 Record Voice";
+
+ voiceStatus.textContent = "Voice: Not connected";
+
+}
+
+// VOICE MESSAGE BUTTON
+voice.onclick = async ()=>{
+
+ if(!peerId){
+  alert("আগে একজন Stranger খুঁজে নাও!");
+  return;
+ }
+
+ if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+  alert("Microphone requires HTTPS connection.");
+  return;
+ }
+
+ if(isRecording && mediaRecorder){
+
+  mediaRecorder.stop();
+  return;
+
+ }
+
+ try{
+
+  const stream = await navigator.mediaDevices.getUserMedia({
+   audio:true
+  });
+
+  audioChunks = [];
+
+  const mimeType = MediaRecorder.isTypeSupported("audio/webm")
+   ? "audio/webm"
+   : "";
+
+  mediaRecorder = new MediaRecorder(
+   stream,
+   mimeType ? {mimeType:mimeType} : {}
+  );
+
+  mediaRecorder.ondataavailable = (event)=>{
+
+   if(event.data.size > 0){
+    audioChunks.push(event.data);
+   }
+
+  };
+
+  mediaRecorder.onstop = ()=>{
+
+   const audioBlob = new Blob(audioChunks,{
+    type:mediaRecorder.mimeType
+   });
+
+   stream.getTracks().forEach(track=>track.stop());
+
+   isRecording = false;
+
+   voice.textContent = "🎤 Record Voice";
+
+   voiceStatus.textContent = "Voice: Sending...";
+
+   if(audioBlob.size > 450000){
+
+    alert("Voice too large. Record a shorter message.");
+
+    voiceStatus.textContent = "Voice: Not connected";
+
+    return;
+
+   }
+
+   if(!peerId){
+
+    voiceStatus.textContent = "Voice: Not connected";
+
+    return;
+
+   }
+
+   const reader = new FileReader();
+
+   reader.onloadend = ()=>{
+
+    const audio = reader.result;
+
+    socket.emit("voice-message",{
+     audio:audio
+    });
+
+    addVoiceMessage(audio,"You");
+
+    voiceStatus.textContent = "Voice: Sent";
+
+   };
+
+   reader.readAsDataURL(audioBlob);
+
+  };
+
+  mediaRecorder.start();
+
+  isRecording = true;
+
+  voice.textContent = "⏹ Stop & Send";
+
+  voiceStatus.textContent = "🔴 Recording...";
+
+ }catch(error){
+
+  alert("Microphone permission required: " + error.message);
+
+ }
+
+};
+
 </script>
+
 </body>
 </html>
+
