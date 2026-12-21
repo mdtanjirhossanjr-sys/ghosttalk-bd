@@ -384,6 +384,15 @@ socket.on("voice-sent", (data) => {
 });
 
 // VOICE ERROR
+ socket.on("image-sent", (data) => {
+  if (data && data.success) {
+    voiceStatus.textContent = "✅ Photo delivered successfully!";
+  }
+});
+
+socket.on("image-error", (data) => {
+  alert(data?.message || "Photo sending failed.");
+});
 socket.on("voice-error", (data) => {
 
   voiceStatus.textContent = "❌ Voice sending failed";
