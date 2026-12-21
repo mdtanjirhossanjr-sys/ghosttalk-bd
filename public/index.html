@@ -554,17 +554,49 @@ $("leave").addEventListener("click",()=>{
 });
 
 // REPORT & BLOCK
+
 $("report").addEventListener("click",()=>{
  if(!peerId){
-  updateStatus("No stranger connected.");
+  updateStatus("কেউ সংযুক্ত নেই।");
   return;
  }
- if(!confirm("Report and block this stranger?"))return;
- socket.emit("report-and-block",{reason:"Inappropriate behaviour"});
+
+ const reasons = [
+  "অশালীন আচরণ",
+  "গালিগালাজ বা হয়রানি",
+  "অশালীন ছবি পাঠানো",
+  "প্রতারণা বা স্প্যাম",
+  "অন্যান্য"
+ ];
+
+ const choice = prompt(
+  "রিপোর্টের কারণ নির্বাচন করুন:\n\n" +
+  reasons.map((r,i)=>(i+1)+". "+r).join("\n") +
+  "\n\n১ থেকে ৫ পর্যন্ত সংখ্যা লিখুন:"
+ );
+
+ if(choice === null) return;
+
+ const number = Number(choice.trim());
+
+ if(!Number.isInteger(number) || number < 1 || number > 5){
+  alert("সঠিক নম্বর নির্বাচন করুন (১-৫)।");
+  return;
+ }
+
+ const reason = reasons[number-1];
+
+ if(!confirm("আপনি কি এই কারণে রিপোর্ট ও ব্লক করতে চান?\n\nকারণ: "+reason)){
+  return;
+ }
+
+ socket.emit("report-and-block",{reason});
+
  peerId=null;
- updateStatus("Report submitted. Stranger blocked.");
- addSystem("You reported and blocked this stranger.");
+ updateStatus("রিপোর্ট জমা হয়েছে।");
+ addSystem("আপনি অপরিচিত ব্যক্তিকে রিপোর্ট ও ব্লক করেছেন।");
 });
+
 
 socket.on("report-success",()=>{
  updateStatus("Report submitted successfully.");
