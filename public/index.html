@@ -544,6 +544,7 @@ socket.on("image-error",data=>{
 
 // LEAVE CHAT
 $("leave").addEventListener("click",()=>{
+ manuallyLeft = true;
  socket.emit("leave-chat");
  peerId=null;
  pendingImage=null;
