@@ -198,7 +198,7 @@ app.post("/api/admin/block", adminAuth, (req, res) => {
   if (!deviceId) return res.status(400).json({ error: "ইউজার পাওয়া যায়নি।" });
 
   if (!blocked.has(deviceId)) blocked.set(deviceId, new Set());
-  blocked.get(deviceId).add("ADMIN_BLOCK");
+  adminBlocked.add(deviceId);
 
   for (const [id, user] of users.entries()) {
     if (user.deviceId === deviceId) {
