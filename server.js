@@ -1,6 +1,8 @@
 
 const express = require("express");
 const http = require("http");
+const crypto = require("crypto");
+const cookie = require("cookie");
 const { Server } = require("socket.io");
 
 const app = express();
@@ -13,340 +15,319 @@ const io = new Server(server, {
   maxHttpBufferSize: 2000000
 });
 
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({ limit: "2mb" }));
 app.use(express.static("public"));
 
 const PORT = process.env.PORT || 3000;
-const ADMIN_KEY = process.env.ADMIN_KEY || "change-this-admin-key";
 
-const waiting = [];
+const ADMIN_USERNAME = process.env.ADMIN_USERNAME;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+const ADMIN_SESSION_SECRET = process.env.ADMIN_SESSION_SECRET;
+
 const users = new Map();
+const waiting = [];
 const blocked = new Map();
 const reports = [];
-const conversations = new Map();
+const sessions = new Map();
+const loginAttempts = new Map();
 
-// CLEAN INPUT
-function clean(value, max = 500) {
-  return String(value || "").trim().slice(0, max);
+function safeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
 }
 
-// BLOCK CHECK
+function broadcastOnline() {
+  io.emit("online-count", users.size);
+}
+
 function isBlocked(a, b) {
-  return blocked.get(a)?.has(b) || blocked.get(b)?.has(a);
+  return (blocked.get(a) || new Set()).has(b) ||
+         (blocked.get(b) || new Set()).has(a);
 }
 
-// REMOVE FROM QUEUE
-function removeFromQueue(id) {
+function removeFromWaiting(id) {
   const index = waiting.indexOf(id);
   if (index !== -1) waiting.splice(index, 1);
 }
 
-// END CHAT
 function endChat(id, notify = true) {
-  removeFromQueue(id);
+  const user = users.get(id);
+  if (!user || !user.peerId) return;
 
-  const peerId = conversations.get(id);
-  if (!peerId) return;
+  const peerId = user.peerId;
+  user.peerId = null;
 
-  conversations.delete(id);
-  conversations.delete(peerId);
-
-  const peer = io.sockets.sockets.get(peerId);
-
-  if (peer && notify) {
-    peer.emit("partner-left");
+  const peer = users.get(peerId);
+  if (peer) {
+    peer.peerId = null;
+    if (notify) io.to(peerId).emit("partner-left");
   }
 }
 
-// ONLINE COUNT
-function updateOnlineCount() {
-  io.emit("online-count", users.size);
-}
-
-// FIND STRANGER
-function findPartner(socket) {
-  const user = users.get(socket.id);
+function findPartner(id) {
+  const user = users.get(id);
   if (!user) return;
 
-  removeFromQueue(socket.id);
-  endChat(socket.id);
+  removeFromWaiting(id);
+  endChat(id);
 
-  let partnerId = null;
+  for (let i = waiting.length - 1; i >= 0; i--) {
+    const otherId = waiting[i];
+    const other = users.get(otherId);
 
-  for (let i = 0; i < waiting.length; i++) {
-    const candidateId = waiting[i];
-    const candidate = users.get(candidateId);
-
-    if (
-      candidate &&
-      candidateId !== socket.id &&
-      !conversations.has(candidateId) &&
-      !isBlocked(user.deviceId, candidate.deviceId)
-    ) {
-      partnerId = candidateId;
+    if (!other || otherId === id || other.peerId ||
+        isBlocked(user.deviceId, other.deviceId)) {
       waiting.splice(i, 1);
-      break;
+      continue;
     }
-  }
 
-  if (!partnerId) {
-    waiting.push(socket.id);
-    socket.emit("searching");
+    waiting.splice(i, 1);
+    user.peerId = otherId;
+    other.peerId = id;
+
+    io.to(id).emit("matched", {
+      peerId: otherId,
+      peerName: "অপরিচিত",
+      initiator: true
+    });
+
+    io.to(otherId).emit("matched", {
+      peerId: id,
+      peerName: "অপরিচিত",
+      initiator: false
+    });
+
     return;
   }
 
-  conversations.set(socket.id, partnerId);
-  conversations.set(partnerId, socket.id);
-
-  const partner = users.get(partnerId);
-
-  socket.emit("matched", {
-    peerId: partnerId,
-    peerName: partner.name || "Stranger"
-  });
-
-  io.to(partnerId).emit("matched", {
-    peerId: socket.id,
-    peerName: user.name || "Stranger"
-  });
+  waiting.push(id);
+  io.to(id).emit("searching");
 }
 
-// HEALTH CHECK
-app.get("/health", (req, res) => {
-  res.json({
-    status: "online",
-    service: "GhostTalK BD",
-    onlineUsers: users.size,
-    waitingUsers: waiting.length
-  });
-});
+function adminAuth(req, res, next) {
+  const token = req.cookies?.ghost_admin;
+  const session = token && sessions.get(token);
 
-// ADMIN PANEL API
-app.get("/admin", (req, res) => {
-  if (req.query.key !== ADMIN_KEY) {
-    return res.status(401).send("Unauthorized");
+  if (!session || session.expires < Date.now()) {
+    if (token) sessions.delete(token);
+    return res.status(401).json({ error: "অনুমতি নেই। আবার লগইন করুন।" });
   }
 
+  next();
+}
+
+// Cookie parser
+app.use((req, res, next) => {
+  req.cookies = cookie.parse(req.headers.cookie || "");
+  next();
+});
+
+// Admin page
+app.get("/admin", (req, res) => {
+  res.sendFile(__dirname + "/public/admin.html");
+});
+
+// Admin login
+app.post("/api/admin/login", (req, res) => {
+  if (!ADMIN_USERNAME || !ADMIN_PASSWORD || !ADMIN_SESSION_SECRET) {
+    return res.status(503).json({ error: "Admin নিরাপত্তা সেটআপ করা হয়নি।" });
+  }
+
+  const ip = req.ip;
+  const attempt = loginAttempts.get(ip) || { count: 0, until: 0 };
+
+  if (attempt.until > Date.now()) {
+    return res.status(429).json({ error: "অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পরে চেষ্টা করুন।" });
+  }
+
+  const usernameOK = safeEqual(req.body.username, ADMIN_USERNAME);
+  const passwordOK = safeEqual(req.body.password, ADMIN_PASSWORD);
+
+  if (!usernameOK || !passwordOK) {
+    attempt.count++;
+    if (attempt.count >= 5) {
+      attempt.count = 0;
+      attempt.until = Date.now() + 10 * 60 * 1000;
+    }
+    loginAttempts.set(ip, attempt);
+    return res.status(401).json({ error: "Username অথবা Password ভুল।" });
+  }
+
+  loginAttempts.delete(ip);
+
+  const token = crypto.randomBytes(32).toString("hex");
+  sessions.set(token, { expires: Date.now() + 8 * 60 * 60 * 1000 });
+
+  res.setHeader("Set-Cookie", cookie.serialize("ghost_admin", token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    path: "/",
+    maxAge: 8 * 60 * 60
+  }));
+
+  res.json({ success: true });
+});
+
+// Admin dashboard data
+app.get("/api/admin/dashboard", adminAuth, (req, res) => {
+  const userList = [...users.entries()].map(([id, u]) => ({
+    id,
+    deviceId: u.deviceId,
+    connected: !!u.peerId,
+    waiting: waiting.includes(id)
+  }));
+
   res.json({
-    onlineUsers: users.size,
-    waitingUsers: waiting.length,
-    activeChats: conversations.size / 2,
-    totalReports: reports.length,
-    reports
+    online: users.size,
+    waiting: waiting.length,
+    reports: reports.slice(-100).reverse(),
+    users: userList,
+    blocked: [...blocked.entries()].reduce((n, [id, set]) => n + set.size, 0)
   });
 });
 
-// SOCKET CONNECTION
-io.on("connection", (socket) => {
+// Admin block user
+app.post("/api/admin/block", adminAuth, (req, res) => {
+  const deviceId = String(req.body.deviceId || "").slice(0, 150);
+  if (!deviceId) return res.status(400).json({ error: "ইউজার পাওয়া যায়নি।" });
 
-  console.log("User connected:", socket.id);
+  if (!blocked.has(deviceId)) blocked.set(deviceId, new Set());
+  blocked.get(deviceId).add("ADMIN_BLOCK");
 
-  // IDENTIFY USER
-  socket.on("identify", (data = {}) => {
-    const deviceId = clean(data.deviceId, 100) || socket.id;
-    const name = clean(data.name, 30) || "Guest";
+  for (const [id, user] of users.entries()) {
+    if (user.deviceId === deviceId) {
+      removeFromWaiting(id);
+      endChat(id);
+      io.to(id).emit("admin-blocked");
+      io.sockets.sockets.get(id)?.disconnect(true);
+    }
+  }
 
-    users.set(socket.id, { deviceId, name });
+  res.json({ success: true });
+});
 
-    socket.emit("identified", {
-      id: socket.id
+// Admin logout
+app.post("/api/admin/logout", adminAuth, (req, res) => {
+  const token = req.cookies.ghost_admin;
+  sessions.delete(token);
+  res.setHeader("Set-Cookie", cookie.serialize("ghost_admin", "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    path: "/",
+    maxAge: 0
+  }));
+  res.json({ success: true });
+});
+
+app.get("/health", (req, res) => {
+  res.json({ status: "ok", online: users.size });
+});
+
+// Socket chat
+io.on("connection", socket => {
+  broadcastOnline();
+
+  socket.on("identify", data => {
+    const deviceId = String(data?.deviceId || socket.id).slice(0, 150);
+    users.set(socket.id, {
+      deviceId,
+      name: "Guest",
+      peerId: null
     });
-
-    updateOnlineCount();
-
-    console.log("User identified:", name);
+    broadcastOnline();
   });
 
-  // FIND STRANGER
   socket.on("find-stranger", () => {
-    findPartner(socket);
+    if (!users.has(socket.id)) {
+      users.set(socket.id, {
+        deviceId: socket.id,
+        name: "Guest",
+        peerId: null
+      });
+    }
+    findPartner(socket.id);
   });
 
-  // SEND TEXT MESSAGE
-  socket.on("text-message", (data = {}) => {
-    const peerId = conversations.get(socket.id);
+  socket.on("text-message", data => {
+    const user = users.get(socket.id);
+    if (!user?.peerId) return;
 
-    if (!peerId) return;
-
-    const message = clean(data.message, 1000);
-    if (!message) return;
-
-    const peer = io.sockets.sockets.get(peerId);
-
-    if (!peer) {
-      endChat(socket.id);
-      return;
-    }
-
-    peer.emit("text-message", {
-      message,
-      sender: "stranger",
-      time: Date.now()
-    });
+    const message = String(data?.message || "").trim().slice(0, 2000);
+    if (message) io.to(user.peerId).emit("text-message", { message });
   });
 
-  // SEND VOICE MESSAGE
-  socket.on("voice-message", (data = {}) => {
-    const peerId = conversations.get(socket.id);
+  socket.on("voice-message", data => {
+    const user = users.get(socket.id);
+    const audio = data?.audio;
 
-    if (!peerId) {
-      socket.emit("voice-error", {
-        message: "No stranger connected."
-      });
+    if (!user?.peerId || typeof audio !== "string" ||
+        !/^data:audio\/(webm|ogg|mp4|mpeg);base64,/.test(audio) ||
+        audio.length > 650000) {
+      socket.emit("voice-error", { message: "ভয়েস পাঠানো যায়নি।" });
       return;
     }
 
-    const audio = data.audio;
-
-    if (
-      typeof audio !== "string" ||
-      !/^data:audio\/[a-z0-9.+-]+(?:;[^,]*)?;base64,/i.test(audio) ||
-      audio.length > 650000
-    ) {
-      socket.emit("voice-error", {
-        message: "Invalid or oversized voice message."
-      });
-      return;
-    }
-
-    const peer = io.sockets.sockets.get(peerId);
-
-    if (!peer) {
-      endChat(socket.id);
-
-      socket.emit("voice-error", {
-        message: "Stranger disconnected."
-      });
-      return;
-    }
-
-    peer.emit("voice-message", {
-      audio,
-      sender: "stranger",
-      time: Date.now()
-    });
-
-    socket.emit("voice-sent", {
-      success: true
-    });
-
-    console.log("Voice delivered:", socket.id, "to", peerId);
+    io.to(user.peerId).emit("voice-message", { audio });
+    socket.emit("voice-sent");
   });
 
-  // SEND IMAGE MESSAGE
-  socket.on("image-message", (data = {}) => {
-    const peerId = conversations.get(socket.id);
+  socket.on("image-message", data => {
+    const user = users.get(socket.id);
+    const image = data?.image;
 
-    if (!peerId) {
-      socket.emit("image-error", {
-        message: "No stranger connected."
-      });
+    if (!user?.peerId || typeof image !== "string" ||
+        !/^data:image\/(jpeg|png|webp);base64,/.test(image) ||
+        image.length > 1500000) {
+      socket.emit("image-error", { message: "ছবি পাঠানো যায়নি।" });
       return;
     }
 
-    const image = data.image;
-
-    if (
-      typeof image !== "string" ||
-      !/^data:image\/jpeg;base64,/i.test(image) ||
-      image.length > 1500000
-    ) {
-      socket.emit("image-error", {
-        message: "Invalid or oversized image."
-      });
-      return;
-    }
-
-    const peer = io.sockets.sockets.get(peerId);
-
-    if (!peer) {
-      endChat(socket.id);
-
-      socket.emit("image-error", {
-        message: "Stranger disconnected."
-      });
-      return;
-    }
-
-    peer.emit("image-message", {
-      image,
-      sender: "stranger",
-      time: Date.now()
-    });
-
-    socket.emit("image-sent", {
-      success: true
-    });
-
-    console.log("Image delivered:", socket.id, "to", peerId);
+    io.to(user.peerId).emit("image-message", { image });
+    socket.emit("image-sent");
   });
 
-  // WEBRTC SIGNAL SUPPORT
-  socket.on("webrtc-signal", (data = {}) => {
-    const peerId = conversations.get(socket.id);
-
-    if (!peerId || !data.signal) return;
-
-    const peer = io.sockets.sockets.get(peerId);
-    if (!peer) return;
-
-    peer.emit("webrtc-signal", {
-      signal: data.signal
-    });
-  });
-
-  // LEAVE CHAT
   socket.on("leave-chat", () => {
+    removeFromWaiting(socket.id);
     endChat(socket.id);
-    console.log("User left chat:", socket.id);
   });
 
-  // REPORT AND BLOCK
-  socket.on("report-and-block", (data = {}) => {
-    const peerId = conversations.get(socket.id);
+  socket.on("report-and-block", data => {
+    const user = users.get(socket.id);
+    if (!user?.peerId) return;
 
-    const reporter = users.get(socket.id);
-    const reported = users.get(peerId);
+    const peerId = user.peerId;
+    const peer = users.get(peerId);
 
-    if (!peerId || !reporter || !reported) return;
+    if (peer) {
+      if (!blocked.has(user.deviceId)) blocked.set(user.deviceId, new Set());
+      blocked.get(user.deviceId).add(peer.deviceId);
 
-    if (reporter.deviceId === reported.deviceId) return;
+      reports.push({
+        reporter: user.deviceId,
+        reported: peer.deviceId,
+        reason: String(data?.reason || "অভিযোগ").slice(0, 300),
+        time: new Date().toISOString()
+      });
 
-    if (!blocked.has(reporter.deviceId)) {
-      blocked.set(reporter.deviceId, new Set());
+      io.to(peerId).emit("partner-left");
     }
 
-    blocked.get(reporter.deviceId).add(reported.deviceId);
-
-    reports.push({
-      reporter: reporter.deviceId,
-      reported: reported.deviceId,
-      reason: clean(data.reason, 200) || "Not specified",
-      time: new Date().toISOString()
-    });
-
+    endChat(socket.id, false);
     socket.emit("report-success");
-
-    endChat(socket.id);
-
-    console.log("User reported and blocked:", reported.deviceId);
   });
 
-  // DISCONNECT
   socket.on("disconnect", () => {
+    removeFromWaiting(socket.id);
     endChat(socket.id);
-    removeFromQueue(socket.id);
-
     users.delete(socket.id);
-
-    updateOnlineCount();
-
-    console.log("User disconnected:", socket.id);
+    broadcastOnline();
   });
-
 });
 
-// START SERVER
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(`GhostTalK BD running on port ${PORT}`);
+  console.log("GhostTalK BD চলছে পোর্ট " + PORT);
 });
