@@ -44,7 +44,9 @@ function broadcastOnline() {
 }
 
 function isBlocked(a, b) {
-  return (blocked.get(a) || new Set()).has(b) ||
+  return adminBlocked.has(a) ||
+         adminBlocked.has(b) ||
+         (blocked.get(a) || new Set()).has(b) ||
          (blocked.get(b) || new Set()).has(a);
 }
 
