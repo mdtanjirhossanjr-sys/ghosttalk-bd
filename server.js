@@ -10,7 +10,7 @@ const io = new Server(server, {
   cors: { origin: "*" },
   pingInterval: 25000,
   pingTimeout: 60000,
-  maxHttpBufferSize: 1000000
+  maxHttpBufferSize: 2000000
 });
 
 app.use(express.json({ limit: "1mb" }));
