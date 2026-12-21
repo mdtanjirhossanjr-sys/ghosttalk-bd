@@ -564,19 +564,24 @@ voice.onclick = async ()=>{
 
    const reader = new FileReader();
 
-   reader.onloadend = ()=>{
+   reader.onloadend = () => {
 
-    const audio = reader.result;
+  const audio = reader.result;
 
-    socket.emit("voice-message",{
-     audio:audio
-    });
+  if (!socket.connected || !peerId) {
+    voiceStatus.textContent = "❌ Stranger disconnected";
+    return;
+  }
 
-    addVoiceMessage(audio,"You");
+  voiceStatus.textContent = "Sending voice...";
 
-    voiceStatus.textContent = "Voice: Sent";
+  socket.emit("voice-message", {
+    audio: audio
+  });
 
-   };
+  addVoiceMessage(audio, "You");
+
+};
 
    reader.readAsDataURL(audioBlob);
 
