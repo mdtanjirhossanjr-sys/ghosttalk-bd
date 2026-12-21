@@ -427,6 +427,64 @@ socket.on("report-success",()=>{
  addMessage("Report submitted and user blocked.");
 
 });
+ // SEND IMAGE
+imageBtn.onclick = () => {
+  if (!peerId) {
+    alert("আগে একজন Stranger খুঁজে নাও!");
+    return;
+  }
+
+  imageInput.click();
+};
+
+imageInput.onchange = async () => {
+  const file = imageInput.files[0];
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    alert("শুধু ছবি নির্বাচন করো!");
+    return;
+  }
+
+  if (file.size > 10 * 1024 * 1024) {
+    alert("১০ MB-এর ছোট ছবি দাও!");
+    return;
+  }
+
+  try {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.src = url;
+
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = reject;
+    });
+
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, 600 / Math.max(img.width, img.height));
+
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+
+    canvas.getContext("2d").drawImage(
+      img, 0, 0, canvas.width, canvas.height
+    );
+
+    URL.revokeObjectURL(url);
+
+    const imageData = canvas.toDataURL("image/jpeg", 0.45);
+
+    socket.emit("image-message", {
+      image: imageData
+    });
+
+    imageInput.value = "";
+
+  } catch (error) {
+    alert("ছবি তৈরি করা যায়নি!");
+  }
+};
 
 // SEND TEXT
 send.onclick = ()=>{
