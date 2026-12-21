@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#0b1020">
 <title>GhostTalK BD - অপরিচিত মানুষের সঙ্গে চ্যাট</title>
 <script src="/socket.io/socket.io.js"></script>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;font-family:Arial,sans-serif;background:radial-gradient(circle at top,#202b49,#090d19 65%);color:#f5f7ff;display:flex;justify-content:center;padding:18px 12px}
@@ -41,7 +42,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .chat-image{display:block;max-width:180px;max-height:140px;width:auto;height:auto;object-fit:cover;border-radius:10px;cursor:pointer}
 .composer{margin-top:13px;position:relative}
 .input-row{display:flex;gap:8px}
-input[type=text],input[type=password]{min-width:0;flex:1;background:#111a2e;color:white;border:1px solid #34415f;border-radius:12px;padding:13px;font-size:14px;outline:none}
+input[type=text],input[type=password],textarea{min-width:0;flex:1;background:#111a2e;color:white;border:1px solid #34415f;border-radius:12px;padding:13px;font-size:14px;outline:none}
+textarea{width:100%;min-height:90px;resize:vertical}
 .emoji-panel{position:absolute;bottom:55px;left:0;background:#202b45;border:1px solid #455474;padding:10px;border-radius:13px;display:grid;grid-template-columns:repeat(8,1fr);gap:5px;z-index:5;width:100%;max-height:160px;overflow:auto}
 .emoji-panel button{padding:7px 2px;background:#303e5d;font-size:19px;border-radius:8px}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
@@ -55,9 +57,69 @@ input[type=text],input[type=password]{min-width:0;flex:1;background:#111a2e;colo
 .footer a{color:#9caaff;text-decoration:none;font-weight:bold}
 .viewer{position:fixed;inset:0;background:#000e;display:flex;align-items:center;justify-content:center;z-index:20;padding:15px}
 .viewer img{max-width:100%;max-height:90vh;object-fit:contain}
-@media(max-width:380px){.chat{height:340px}.brand h2{font-size:18px}.actions button{font-size:11px}}
+
+/* Warning */
+.warning-box{
+ display:none;position:fixed;top:15px;left:50%;
+ transform:translateX(-50%);width:calc(100% - 30px);
+ max-width:460px;z-index:9998;padding:14px 16px;
+ background:#68470e;border:1px solid #a77b2d;
+ color:#fff1c5;border-radius:13px;text-align:center;
+ box-shadow:0 8px 30px #0008;font-size:14px;
+}
+
+/* Ban screen */
+.ban-overlay{
+ display:none;position:fixed;inset:0;z-index:9999;
+ background:rgba(4,8,20,.97);align-items:center;
+ justify-content:center;padding:18px;
+}
+.ban-card{
+ width:100%;max-width:420px;padding:25px;
+ border:1px solid #65404c;border-radius:19px;
+ background:#151c30;color:#fff;text-align:center;
+ box-shadow:0 15px 50px #0009;
+}
+.ban-icon{font-size:42px;margin-bottom:10px}
+.ban-card h2{color:#ff8585;margin:5px 0 12px}
+.ban-card p{color:#c3cce0;line-height:1.6;font-size:14px}
+.ban-time{font-size:20px;color:#ffd17b;margin:18px 0;font-weight:bold}
+.ban-card input{
+ width:100%;margin:10px 0;padding:13px;
+ border-radius:10px;border:1px solid #465573;
+ background:#0d1425;color:white;font-size:14px;
+}
+.ban-card button{width:100%;margin-top:8px}
+.appeal-status{font-size:13px;color:#b9c7e7;margin:12px 0}
+
+/* Report modal */
+.modal-overlay{
+ display:none;position:fixed;inset:0;z-index:9997;
+ background:#000c;align-items:center;justify-content:center;
+ padding:18px;
+}
+.modal-card{
+ width:100%;max-width:410px;padding:21px;
+ background:#151e33;border:1px solid #3b4968;
+ border-radius:17px;color:white;
+}
+.modal-card h3{margin:0 0 8px}
+.modal-card p{font-size:13px;color:#aab5d0}
+.report-option{
+ display:block;width:100%;text-align:left;margin-top:8px;
+ padding:12px;background:#202e49;border:1px solid #405071;
+ border-radius:10px;color:white;font-size:13px;
+}
+.modal-cancel{width:100%;margin-top:12px;background:#39445a}
+
+@media(max-width:380px){
+ .chat{height:340px}
+ .brand h2{font-size:18px}
+ .actions button{font-size:11px}
+}
 </style>
 </head>
+
 <body>
 <div class="app">
 
@@ -83,7 +145,9 @@ input[type=text],input[type=password]{min-width:0;flex:1;background:#111a2e;colo
    <li>অশালীন বা ক্ষতিকর ছবি পাঠাবেন না।</li>
    <li>সমস্যা হলে রিপোর্ট ও ব্লক ব্যবহার করুন।</li>
    <li>এই প্ল্যাটফর্ম ১৮ বছর বা তার বেশি বয়সীদের জন্য।</li>
-   <li>কোনো কথোপকথন রিপোর্ট করলে তার সীমিত টেক্সট অংশ অ্যাডমিন পর্যালোচনার জন্য সংরক্ষিত হতে পারে।</li>
+   <li>নিয়ম ভঙ্গের টেক্সট শনাক্ত হলে সতর্কবার্তা বা সাময়িক ব্যান হতে পারে।</li>
+   <li>রিপোর্ট করলে কথোপকথনের সীমিত টেক্সট অংশ অ্যাডমিন পর্যালোচনার জন্য সংরক্ষিত হতে পারে।</li>
+   <li>ভয়েস ও ছবি স্বয়ংক্রিয়ভাবে এই নিয়ম শনাক্তকরণে পরীক্ষা করা হয় না।</li>
   </ol>
  </div>
 
@@ -149,6 +213,46 @@ input[type=text],input[type=password]{min-width:0;flex:1;background:#111a2e;colo
  <img id="viewerImage" alt="ছবি">
 </div>
 
+<!-- সতর্কবার্তা -->
+<div id="warningBox" class="warning-box"></div>
+
+<!-- ব্যান স্ক্রিন -->
+<div id="banOverlay" class="ban-overlay">
+ <div class="ban-card">
+  <div class="ban-icon">⛔</div>
+  <h2>আপনার ডিভাইস ব্যান করা হয়েছে</h2>
+  <p id="banReason">নিয়ম ভঙ্গের কারণে চ্যাট সাময়িকভাবে বন্ধ করা হয়েছে।</p>
+  <div id="banTime" class="ban-time"></div>
+  <div id="appealStatus" class="appeal-status"></div>
+
+  <div id="appealForm">
+   <p>আপনি চাইলে এই ব্যানের জন্য একবার আনব্যান আবেদন করতে পারবেন।</p>
+   <input id="appealMessage" type="text" maxlength="500"
+    placeholder="আবেদনের কারণ লিখুন">
+   <button id="appealSend" class="primary">আবেদন পাঠান</button>
+  </div>
+
+  <button id="reloadAfterBan" class="secondary">পুনরায় পরীক্ষা করুন</button>
+ </div>
+</div>
+
+<!-- রিপোর্ট মডাল -->
+<div id="reportModal" class="modal-overlay">
+ <div class="modal-card">
+  <h3>রিপোর্ট করার কারণ</h3>
+  <p>যে কারণে রিপোর্ট করতে চান সেটি নির্বাচন করুন।</p>
+
+  <button class="report-option" data-reason="অশালীন আচরণ">অশালীন আচরণ</button>
+  <button class="report-option" data-reason="গালিগালাজ বা হয়রানি">গালিগালাজ বা হয়রানি</button>
+  <button class="report-option" data-reason="১৮+ বা যৌন হয়রানিমূলক মেসেজ">১৮+ বা যৌন হয়রানিমূলক মেসেজ</button>
+  <button class="report-option" data-reason="স্প্যাম বা বিরক্তিকর মেসেজ">স্প্যাম বা বিরক্তিকর মেসেজ</button>
+  <button class="report-option" data-reason="প্রতারণা বা ভুয়া তথ্য">প্রতারণা বা ভুয়া তথ্য</button>
+  <button class="report-option" data-reason="অনুমতি ছাড়া অশালীন ছবি">অনুমতি ছাড়া অশালীন ছবি</button>
+
+  <button id="reportCancel" class="modal-cancel">বন্ধ করুন</button>
+ </div>
+</div>
+
 <script>
 const socket = io();
 const $ = id => document.getElementById(id);
@@ -159,6 +263,9 @@ let recordingStream = null;
 let pendingImage = null;
 let isRecording = false;
 let chatMessages = [];
+let currentBan = null;
+let banTimer = null;
+let isBanned = false;
 
 let deviceId = localStorage.getItem("ghosttalk_device");
 if (!deviceId) {
@@ -226,7 +333,7 @@ function addImageMessage(image, side) {
  addRecord("image", image, side);
 }
 
-// ফোনে সংরক্ষিত চ্যাটের জন্য IndexedDB
+/* IndexedDB: নিজের ডিভাইসে চ্যাট সংরক্ষণ */
 let chatDB;
 
 function openChatDB() {
@@ -354,10 +461,147 @@ $("imageViewer").addEventListener("click", () => {
  $("viewerImage").src = "";
 });
 
-// সংযোগ ও পরিচয়
+/* ব্যান ও সতর্কবার্তা */
+function showWarning(data) {
+ $("warningBox").textContent =
+  "⚠️ সতর্কবার্তা: " + (data.reason || "কমিউনিটি নিয়ম মেনে চলুন।");
+ $("warningBox").style.display = "block";
+
+ setTimeout(() => {
+  $("warningBox").style.display = "none";
+ }, 6500);
+}
+
+function showBan(ban) {
+ if (!ban || !ban.id) return;
+
+ currentBan = ban;
+ isBanned = true;
+ peerId = null;
+
+ stopRecording();
+ $("banOverlay").style.display = "flex";
+ $("banReason").textContent = ban.reason || "কমিউনিটি নিয়ম ভঙ্গ";
+ clearInterval(banTimer);
+
+ if (ban.permanent) {
+  $("banTime").textContent = "স্থায়ী ব্যান";
+ } else {
+  function updateBanTime() {
+   const expiry = new Date(ban.expiresAt).getTime();
+   const remaining = expiry - Date.now();
+
+   if (!Number.isFinite(expiry)) {
+    $("banTime").textContent = "সাময়িক ব্যান";
+    return;
+   }
+
+   if (remaining <= 0) {
+    $("banTime").textContent = "ব্যানের সময় শেষ হয়েছে।";
+    clearInterval(banTimer);
+    return;
+   }
+
+   const hours = Math.floor(remaining / 3600000);
+   const minutes = Math.floor((remaining % 3600000) / 60000);
+   const seconds = Math.floor((remaining % 60000) / 1000);
+
+   $("banTime").textContent =
+    `বাকি সময়: ${hours} ঘণ্টা ${minutes} মিনিট ${seconds} সেকেন্ড`;
+  }
+
+  updateBanTime();
+  banTimer = setInterval(updateBanTime, 1000);
+ }
+
+ if (ban.appealUsed) {
+  $("appealForm").classList.add("hidden");
+
+  if (ban.appealStatus === "pending") {
+   $("appealStatus").textContent = "আপনার আবেদন অ্যাডমিনের পর্যালোচনায় আছে।";
+  } else if (ban.appealStatus === "approved") {
+   $("appealStatus").textContent = "আপনার আবেদন অনুমোদিত হয়েছে। পেজ রিফ্রেশ করুন।";
+  } else if (ban.appealStatus === "rejected") {
+   $("appealStatus").textContent = "আপনার আবেদন বাতিল হয়েছে।";
+  } else {
+   $("appealStatus").textContent = "এই ব্যানের জন্য আবেদন ইতিমধ্যে পাঠানো হয়েছে।";
+  }
+ } else {
+  $("appealForm").classList.remove("hidden");
+  $("appealStatus").textContent = "";
+ }
+
+ updateStatus("আপনার ডিভাইসে ব্যান সক্রিয় রয়েছে।");
+}
+
+async function checkBanStatus() {
+ try {
+  const response = await fetch(
+   "/api/ban-status?deviceId=" + encodeURIComponent(deviceId)
+  );
+  const data = await response.json();
+
+  if (data.banned) {
+   showBan(data.ban);
+   return true;
+  }
+
+  return false;
+ } catch (error) {
+  console.log("Ban status check failed");
+  return false;
+ }
+}
+
+$("appealSend").addEventListener("click", async () => {
+ if (!currentBan || !currentBan.id) return;
+
+ const message = $("appealMessage").value.trim();
+ if (!message) {
+  alert("আবেদনের কারণ লিখুন।");
+  return;
+ }
+
+ $("appealSend").disabled = true;
+
+ try {
+  const response = await fetch("/api/unban-request", {
+   method: "POST",
+   headers: {"Content-Type":"application/json"},
+   body: JSON.stringify({
+    deviceId,
+    banId: currentBan.id,
+    message
+   })
+  });
+
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || "আবেদন পাঠানো যায়নি");
+
+  $("appealForm").classList.add("hidden");
+  $("appealStatus").textContent =
+   "আপনার আবেদন পাঠানো হয়েছে। অ্যাডমিনের সিদ্ধান্তের অপেক্ষা করুন।";
+ } catch (error) {
+  alert(error.message);
+  $("appealSend").disabled = false;
+ }
+});
+
+$("reloadAfterBan").addEventListener("click", async () => {
+ const stillBanned = await checkBanStatus();
+
+ if (!stillBanned) {
+  location.reload();
+ } else {
+  alert("আপনার ব্যান এখনো সক্রিয় রয়েছে।");
+ }
+});
+
+/* সংযোগ ও পরিচয় */
 socket.on("connect", () => {
  socket.emit("identify", { deviceId, name: "Guest" });
  updateStatus("সার্ভারের সঙ্গে সংযোগ হয়েছে।");
+ checkBanStatus();
 });
 
 socket.on("online-count", count => {
@@ -376,20 +620,24 @@ function openChatPage() {
 }
 
 $("start").addEventListener("click", () => {
- if (!$("agree").checked) return;
+ if (!$("agree").checked || isBanned) return;
  localStorage.setItem("ghosttalk_agreed", "yes");
  openChatPage();
  updateStatus("নতুন Stranger খুঁজতে বাটনে চাপ দিন।");
 });
 
-// Refresh করলেও Chat Page মনে রাখবে
-if (localStorage.getItem("ghosttalk_started") === "yes" &&
-    localStorage.getItem("ghosttalk_agreed") === "yes") {
+if (
+ localStorage.getItem("ghosttalk_started") === "yes" &&
+ localStorage.getItem("ghosttalk_agreed") === "yes"
+) {
  $("agree").checked = true;
  openChatPage();
 }
 
+/* ম্যানুয়াল Stranger খোঁজা */
 $("find").addEventListener("click", () => {
+ if (isBanned) return;
+
  if (!socket.connected) {
   updateStatus("সার্ভারে সংযোগ নেই। কিছুক্ষণ পর চেষ্টা করুন।");
   return;
@@ -407,29 +655,36 @@ $("find").addEventListener("click", () => {
 });
 
 socket.on("searching", () => {
+ if (isBanned) return;
  updateStatus("একজন Stranger-এর জন্য অপেক্ষা করছেন...");
 });
 
-socket.on("matched", data => {
- peerId = data.peerId;
+socket.on("matched", () => {
+ if (isBanned) return;
+
+ // সার্ভার matched ইভেন্টে peerId পাঠায় না,
+ // তাই সংযোগ সক্রিয় বোঝাতে true ব্যবহার করা হচ্ছে।
+ peerId = true;
  updateStatus("একজন Stranger-এর সঙ্গে সংযুক্ত হয়েছেন।");
  addSystem("নতুন কথোপকথন শুরু হয়েছে।");
 });
 
-socket.on("partner-left", () => {
+socket.on("partner-left", message => {
  peerId = null;
  pendingImage = null;
  stopRecording();
  updateStatus("অপর ব্যক্তি চ্যাট ছেড়ে চলে গেছেন।");
- addSystem("অপর ব্যক্তি কথোপকথন ছেড়ে চলে গেছেন। আপনার আগের চ্যাট রয়ে গেছে।");
+ addSystem(message || "অপর ব্যক্তি কথোপকথন ছেড়ে চলে গেছেন। আপনার আগের চ্যাট রয়ে গেছে।");
 });
 
 socket.on("chat-error", data => {
  updateStatus(data?.message || "চ্যাটে সমস্যা হয়েছে।");
 });
 
-// Text
+/* Text message */
 function sendText() {
+ if (isBanned) return;
+
  const message = $("message").value.trim();
  if (!message) return;
 
@@ -438,8 +693,13 @@ function sendText() {
   return;
  }
 
+ if (!socket.connected) {
+  updateStatus("সার্ভারের সঙ্গে সংযোগ নেই।");
+  return;
+ }
+
+ // সার্ভারের অনুমোদনের আগে নিজের চ্যাটে দেখানো হবে না।
  socket.emit("text-message", { message });
- addMessage(message, "me");
  $("message").value = "";
 }
 
@@ -448,13 +708,19 @@ $("message").addEventListener("keydown", e => {
  if (e.key === "Enter") sendText();
 });
 
+socket.on("text-sent", data => {
+ if (data?.message) addMessage(data.message, "me");
+});
+
 socket.on("text-message", data => {
  const message = typeof data === "string" ? data : data.message;
  if (message) addMessage(message, "other");
 });
 
-// Voice
+/* Voice */
 $("voice").addEventListener("click", async () => {
+ if (isBanned) return;
+
  if (!peerId) {
   updateStatus("আগে একজন Stranger-এর সঙ্গে যুক্ত হন।");
   return;
@@ -467,11 +733,18 @@ $("voice").addEventListener("click", async () => {
 
  try {
   recordingStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
   const mimeType = [
-   "audio/webm;codecs=opus", "audio/webm", "audio/ogg"
+   "audio/webm;codecs=opus",
+   "audio/webm",
+   "audio/ogg"
   ].find(type => MediaRecorder.isTypeSupported(type));
 
-  mediaRecorder = new MediaRecorder(recordingStream, mimeType ? { mimeType } : {});
+  mediaRecorder = new MediaRecorder(
+   recordingStream,
+   mimeType ? { mimeType } : {}
+  );
+
   const chunks = [];
 
   mediaRecorder.ondataavailable = e => {
@@ -479,18 +752,22 @@ $("voice").addEventListener("click", async () => {
   };
 
   mediaRecorder.onstop = () => {
-   const blob = new Blob(chunks, { type: mediaRecorder.mimeType || "audio/webm" });
+   const blob = new Blob(chunks, {
+    type: mediaRecorder.mimeType || "audio/webm"
+   });
+
    const reader = new FileReader();
 
    reader.onloadend = () => {
-    if (peerId) {
+    if (peerId && !isBanned) {
      socket.emit("voice-message", { audio: reader.result });
      addVoiceMessage(reader.result, "me");
-     $("voiceStatus").textContent = "ভয়েস মেসেজ পাঠানো হয়েছে।";
+     $("voiceStatus").textContent = "ভয়েস মেসেজ পাঠানো হচ্ছে...";
     }
    };
 
    reader.readAsDataURL(blob);
+
    if (recordingStream) {
     recordingStream.getTracks().forEach(track => track.stop());
     recordingStream = null;
@@ -507,7 +784,9 @@ $("voice").addEventListener("click", async () => {
 });
 
 function stopRecording() {
- if (mediaRecorder && mediaRecorder.state === "recording") mediaRecorder.stop();
+ if (mediaRecorder && mediaRecorder.state === "recording") {
+  mediaRecorder.stop();
+ }
  isRecording = false;
  $("voice").textContent = "ভয়েস রেকর্ড";
 }
@@ -518,19 +797,18 @@ socket.on("voice-message", data => {
 });
 
 socket.on("voice-sent", () => {
- $("voiceStatus").textContent = "ভয়েস মেসেজ পৌঁছে গেছে।";
+ $("voiceStatus").textContent = "ভয়েস মেসেজ পাঠানো হয়েছে।";
 });
 
-socket.on("voice-error", data => {
- $("voiceStatus").textContent = data?.message || "ভয়েস পাঠানো যায়নি।";
-});
-
-// Photo
+/* Image */
 $("imageBtn").addEventListener("click", () => {
+ if (isBanned) return;
+
  if (!peerId) {
   updateStatus("আগে একজন Stranger-এর সঙ্গে যুক্ত হন।");
   return;
  }
+
  $("imageInput").click();
 });
 
@@ -549,18 +827,24 @@ $("imageInput").addEventListener("change", e => {
  }
 
  const reader = new FileReader();
+
  reader.onload = event => {
   const img = new Image();
 
   img.onload = () => {
    const canvas = document.createElement("canvas");
    const scale = Math.min(600 / img.width, 600 / img.height, 1);
+
    canvas.width = Math.round(img.width * scale);
    canvas.height = Math.round(img.height * scale);
-   canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+
+   canvas.getContext("2d").drawImage(
+    img, 0, 0, canvas.width, canvas.height
+   );
 
    const compressed = canvas.toDataURL("image/jpeg", 0.45);
-   if (compressed.length > 1500000) {
+
+   if (compressed.length > 1200000) {
     updateStatus("ছবিটি পাঠানোর জন্য অনেক বড়।");
     return;
    }
@@ -572,6 +856,7 @@ $("imageInput").addEventListener("change", e => {
 
   img.src = event.target.result;
  };
+
  reader.readAsDataURL(file);
 });
 
@@ -588,74 +873,74 @@ socket.on("image-message", data => {
  if (image) addImageMessage(image, "other");
 });
 
-socket.on("image-error", data => {
- pendingImage = null;
- updateStatus(data?.message || "ছবি পাঠানো যায়নি।");
-});
-
-// Leave
+/* Leave chat */
 $("leave").addEventListener("click", () => {
+ if (isBanned) return;
+
  socket.emit("leave-chat");
  peerId = null;
  pendingImage = null;
  stopRecording();
+
  updateStatus("আপনি চ্যাট ছেড়েছেন।");
  addSystem("আপনি কথোপকথন ছেড়েছেন। আগের চ্যাট মুছে যায়নি।");
 });
 
-// Report
+/* Report modal */
 $("report").addEventListener("click", () => {
+ if (isBanned) return;
+
  if (!peerId) {
   updateStatus("রিপোর্ট করার মতো কোনো Stranger সংযুক্ত নেই।");
   return;
  }
 
- const reasons = [
-  "অশালীন আচরণ",
-  "গালিগালাজ বা হয়রানি",
-  "অশালীন ছবি পাঠানো",
-  "প্রতারণা বা স্প্যাম",
-  "অন্যান্য"
- ];
+ $("reportModal").style.display = "flex";
+});
 
- const choice = prompt(
-  "রিপোর্টের কারণ নির্বাচন করুন:\n\n" +
-  reasons.map((r, i) => (i + 1) + ". " + r).join("\n") +
-  "\n\n১ থেকে ৫ পর্যন্ত সংখ্যা লিখুন:"
- );
+$("reportCancel").addEventListener("click", () => {
+ $("reportModal").style.display = "none";
+});
 
- if (choice === null) return;
- const number = Number(choice.trim());
+document.querySelectorAll(".report-option").forEach(button => {
+ button.addEventListener("click", () => {
+  if (!peerId || isBanned) return;
 
- if (!Number.isInteger(number) || number < 1 || number > 5) {
-  alert("১ থেকে ৫-এর মধ্যে সঠিক সংখ্যা লিখুন।");
-  return;
- }
+  const reason = button.dataset.reason;
 
- const reason = reasons[number - 1];
- if (!confirm("রিপোর্ট ও ব্লক করবেন?\nকারণ: " + reason)) return;
+  if (!confirm("রিপোর্ট ও ব্লক করবেন?\nকারণ: " + reason)) return;
 
- socket.emit("report-and-block", { reason });
- peerId = null;
- updateStatus("রিপোর্ট পাঠানো হচ্ছে...");
+  socket.emit("report-and-block", { reason });
+  $("reportModal").style.display = "none";
+  updateStatus("রিপোর্ট পাঠানো হচ্ছে...");
+ });
 });
 
 socket.on("report-success", () => {
+ peerId = null;
  updateStatus("রিপোর্ট সফলভাবে জমা হয়েছে।");
  addSystem("আপনার রিপোর্ট জমা হয়েছে এবং ওই Stranger-কে ব্লক করা হয়েছে।");
 });
 
-socket.on("report-error", data => {
- updateStatus(data?.message || "রিপোর্ট জমা হয়নি।");
+socket.on("report-error", message => {
+ updateStatus(typeof message === "string" ? message : "রিপোর্ট জমা হয়নি।");
 });
 
 socket.on("admin-blocked", () => {
  peerId = null;
- updateStatus("এই ডিভাইসটি অ্যাডমিন ব্লক করেছেন।");
- alert("আপনার ডিভাইসটি অ্যাডমিন ব্লক করেছেন।");
+ isBanned = true;
+ $("banOverlay").style.display = "flex";
+ $("banReason").textContent = "এই ডিভাইসটি অ্যাডমিন ব্লক করেছেন।";
+ $("banTime").textContent = "অ্যাডমিনের সঙ্গে যোগাযোগ করুন।";
+ $("appealForm").classList.add("hidden");
+ $("appealStatus").textContent = "এই ব্লকের জন্য ওয়েবসাইটের অ্যাডমিনের সিদ্ধান্ত প্রয়োজন।";
 });
 
-// Emoji
+/* Automatic ban */
+socket.on("warning", showWarning);
+socket.on("user-banned", showBan);
+
+/* Emoji */
 const emojis = [
  "😀","😃","😄","😁","😆","😂","🤣","😊",
  "😍","🥰","😘","😉","😎","😭","😢","😡",
@@ -668,14 +953,24 @@ emojis.forEach(emoji => {
  const btn = document.createElement("button");
  btn.type = "button";
  btn.textContent = emoji;
+
  btn.addEventListener("click", () => {
   const input = $("message");
   const start = input.selectionStart ?? input.value.length;
   const end = input.selectionEnd ?? input.value.length;
-  input.value = input.value.slice(0, start) + emoji + input.value.slice(end);
+
+  input.value =
+   input.value.slice(0, start) +
+   emoji +
+   input.value.slice(end);
+
   input.focus();
-  input.setSelectionRange(start + emoji.length, start + emoji.length);
+  input.setSelectionRange(
+   start + emoji.length,
+   start + emoji.length
+  );
  });
+
  $("emojiPanel").appendChild(btn);
 });
 
@@ -684,19 +979,24 @@ $("emojiBtn").addEventListener("click", () => {
 });
 
 document.addEventListener("click", e => {
- if (!e.target.closest("#emojiPanel") && !e.target.closest("#emojiBtn")) {
+ if (!e.target.closest("#emojiPanel") &&
+     !e.target.closest("#emojiBtn")) {
   $("emojiPanel").classList.add("hidden");
  }
 });
 
 socket.on("disconnect", () => {
  peerId = null;
- updateStatus("সার্ভারের সঙ্গে সংযোগ বিচ্ছিন্ন হয়েছে। আবার সংযোগের অপেক্ষায়...");
+
+ if (!isBanned) {
+  updateStatus("সার্ভারের সঙ্গে সংযোগ বিচ্ছিন্ন হয়েছে। আবার সংযোগের অপেক্ষায়...");
+ }
 });
 
 openChatDB().catch(error => {
  console.error("Saved chat database error:", error);
- $("voiceStatus").textContent = "এই ব্রাউজারে চ্যাট সংরক্ষণ চালু করা যায়নি।";
+ $("voiceStatus").textContent =
+  "এই ব্রাউজারে চ্যাট সংরক্ষণ চালু করা যায়নি।";
 });
 </script>
 </body>
