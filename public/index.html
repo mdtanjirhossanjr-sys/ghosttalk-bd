@@ -433,6 +433,120 @@ send.onclick = ()=>{
  message.value = "";
 
 };
+ // SEND IMAGE
+imageBtn.onclick = () => {
+
+  if (!peerId) {
+    alert("আগে একজন Stranger খুঁজে নাও!");
+    return;
+  }
+
+  if (!socket.connected) {
+    alert("Server disconnected!");
+    return;
+  }
+
+  imageInput.click();
+
+};
+
+imageInput.onchange = async () => {
+
+  const file = imageInput.files[0];
+
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    alert("শুধু ছবি পাঠানো যাবে!");
+    imageInput.value = "";
+    return;
+  }
+
+  if (file.size > 10 * 1024 * 1024) {
+    alert("১০ MB-এর ছোট ছবি নির্বাচন করো।");
+    imageInput.value = "";
+    return;
+  }
+
+  imageBtn.disabled = true;
+  imageBtn.textContent = "Sending...";
+
+  try {
+
+    // Compress image for mobile
+    const image = new Image();
+    const objectURL = URL.createObjectURL(file);
+
+    image.src = objectURL;
+
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = reject;
+    });
+
+    const canvas = document.createElement("canvas");
+
+    const maxSize = 1000;
+    const scale = Math.min(
+      1,
+      maxSize / Math.max(image.width, image.height)
+    );
+
+    canvas.width = Math.round(image.width * scale);
+    canvas.height = Math.round(image.height * scale);
+
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+    URL.revokeObjectURL(objectURL);
+
+    const imageData = canvas.toDataURL("image/jpeg", 0.70);
+
+    if (!socket.connected || !peerId) {
+      throw new Error("Stranger disconnected.");
+    }
+
+    socket.emit("image-message", {
+      image: imageData
+    });
+
+    addImageMessage(imageData, "You");
+
+  } catch (error) {
+
+    alert(error.message || "ছবি পাঠানো যায়নি!");
+
+  } finally {
+
+    imageBtn.disabled = false;
+    imageBtn.textContent = "📷 Send Photo";
+    imageInput.value = "";
+
+  }
+
+};
+
+// DISPLAY SENT IMAGE
+function addImageMessage(imageData, sender) {
+
+  const div = document.createElement("div");
+  div.className = "msg " + (sender === "You" ? "me" : "other");
+
+  const title = document.createElement("div");
+  title.textContent = "📷 Photo - " + sender;
+
+  const img = document.createElement("img");
+  img.src = imageData;
+  img.className = "image-preview";
+  img.alt = "Shared photo";
+
+  div.appendChild(title);
+  div.appendChild(img);
+
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+
+}
 
 // ENTER TO SEND
 message.addEventListener("keydown",(e)=>{
