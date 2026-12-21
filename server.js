@@ -231,7 +231,7 @@ socket.on("image-message", (data = {}) => {
   if (
     typeof image !== "string" ||
     !/^data:image\/jpeg;base64,/i.test(image) ||
-    image.length > 750000
+    image.length > 1500000
   ) {
     socket.emit("image-error", {
       message: "Invalid or oversized image."
