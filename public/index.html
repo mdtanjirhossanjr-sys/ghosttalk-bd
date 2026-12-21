@@ -126,6 +126,9 @@ const report = document.getElementById("report");
 const voiceStatus = document.getElementById("voiceStatus");
 
 let peerId = null;
+ let mediaRecorder = null;
+let audioChunks = [];
+let isRecording = false;
 let pc = null;
 let localStream = null;
 let deviceId = localStorage.getItem("ghosttalk_device");
