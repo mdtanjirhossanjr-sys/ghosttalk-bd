@@ -27,6 +27,7 @@ const ADMIN_SESSION_SECRET = process.env.ADMIN_SESSION_SECRET;
 const users = new Map();
 const waiting = [];
 const blocked = new Map();
+const adminBlocked = new Set();
 const reports = [];
 const sessions = new Map();
 const loginAttempts = new Map();
