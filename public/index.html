@@ -704,5 +704,22 @@ voice.onclick = async () => {
 };
 
 </script>
+  <div id="imageViewer" class="image-viewer">
+  <img id="fullImage" src="" alt="Full Image">
+</div>
+
+<script>
+document.addEventListener("click", function(e) {
+  if (e.target.classList.contains("image-preview")) {
+    document.getElementById("fullImage").src = e.target.src;
+    document.getElementById("imageViewer").classList.add("show");
+  }
+
+  if (e.target.id === "imageViewer") {
+    e.target.classList.remove("show");
+    document.getElementById("fullImage").src = "";
+  }
+});
+</script>
 </body>
 </html>
