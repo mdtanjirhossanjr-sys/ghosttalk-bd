@@ -336,6 +336,23 @@ socket.on("text-message",(data)=>{
 
 // RECEIVE VOICE
 socket.on("voice-message",(data)=>{
+ // VOICE SENT CONFIRMATION
+socket.on("voice-sent", (data) => {
+
+  if (data && data.success) {
+    voiceStatus.textContent = "✅ Voice delivered successfully!";
+  }
+
+});
+
+// VOICE ERROR
+socket.on("voice-error", (data) => {
+
+  voiceStatus.textContent = "❌ Voice sending failed";
+
+  alert(data?.message || "Voice message could not be sent.");
+
+});
 
  if(!data || !data.audio) return;
 
