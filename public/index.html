@@ -124,6 +124,17 @@ const leave = document.getElementById("leave");
 const voice = document.getElementById("voice");
 const report = document.getElementById("report");
 const voiceStatus = document.getElementById("voiceStatus");
+ socket.on("connect", () => {
+  statusBox.textContent = "Connected to GhostTalK BD";
+});
+
+socket.on("connect_error", (error) => {
+  statusBox.textContent = "Server connection failed: " + error.message;
+});
+
+socket.on("disconnect", () => {
+  statusBox.textContent = "Disconnected from server";
+});
 
 let peerId = null;
  let mediaRecorder = null;
