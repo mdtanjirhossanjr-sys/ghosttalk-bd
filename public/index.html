@@ -365,14 +365,11 @@ report.onclick=()=>{
  }
 };
 
-socket.on("webrtc-signal",async data=>{
- try{
-  if(!peerId)return;
+socket.on("voice-message", data => {
+  if (!data || !data.audio) return;
 
-  if(!pc){
-   localStream=await navigator.mediaDevices.getUserMedia({
-    audio:true
-   });
+  addVoiceMessage(data.audio, "Stranger");
+});
 
    pc=new RTCPeerConnection({
     iceServers:[
