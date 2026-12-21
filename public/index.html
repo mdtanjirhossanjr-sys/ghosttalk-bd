@@ -383,9 +383,11 @@ socket.on("image-message", (data) => {
 
 // IMAGE SENT CONFIRMATION
 socket.on("image-sent", (data) => {
-  if (data && data.success && pendingImage) {
+  if (data && data.success) {
     addImageMessage(pendingImage, "You");
     pendingImage = null;
+    imageBtn.disabled = false;
+    imageBtn.textContent = "📷 Send Photo";
     voiceStatus.textContent = "✅ Photo delivered successfully!";
   }
 });
