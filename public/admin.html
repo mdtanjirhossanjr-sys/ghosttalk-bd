@@ -1,0 +1,152 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GhostTalK BD - অ্যাডমিন</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#0c1222;color:#fff;font-family:Arial,sans-serif}
+main{max-width:850px;margin:auto}
+.card{background:#18233b;border:1px solid #34415f;border-radius:16px;padding:18px;margin:15px 0}
+input{width:100%;padding:13px;margin:8px 0;background:#0c1428;color:white;border:1px solid #405071;border-radius:9px}
+button{padding:12px 16px;border:0;border-radius:9px;background:#6478ff;color:white;font-weight:bold;cursor:pointer;margin:4px}
+.red{background:#a63850}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:#101a30;padding:16px;border-radius:12px}
+.stat strong{font-size:25px;display:block;margin-top:8px}
+small{color:#aab8d5}
+.item{padding:12px;border-bottom:1px solid #35415b;overflow-wrap:anywhere}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+<h2>GhostTalK BD — অ্যাডমিন প্যানেল</h2>
+
+<section id="login" class="card">
+<h3>অ্যাডমিন লগইন</h3>
+<input id="username" placeholder="অ্যাডমিন ইউজারনেম" autocomplete="username">
+<input id="password" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password">
+<button onclick="login()">লগইন করুন</button>
+<p id="loginMessage"></p>
+</section>
+
+<section id="dashboard" class="hidden">
+<div class="card">
+<h3>ড্যাশবোর্ড</h3>
+<div class="grid">
+<div class="stat">অনলাইনে<strong id="online">০</strong></div>
+<div class="stat">অপেক্ষায়<strong id="waiting">০</strong></div>
+<div class="stat">মোট রিপোর্ট<strong id="reportCount">০</strong></div>
+<div class="stat">ব্লক<strong id="blocked">০</strong></div>
+</div>
+<button onclick="loadDashboard()">রিফ্রেশ</button>
+<button class="red" onclick="logout()">লগআউট</button>
+</div>
+
+<div class="card">
+<h3>অনলাইন ইউজার</h3>
+<div id="users"></div>
+</div>
+
+<div class="card">
+<h3>রিপোর্ট তালিকা</h3>
+<div id="reports"></div>
+</div>
+</section>
+</main>
+
+<script>
+async function api(url,options={}){
+ const response=await fetch(url,{
+  credentials:"same-origin",
+  headers:{"Content-Type":"application/json"},
+  ...options
+ });
+ const data=await response.json();
+ if(!response.ok)throw new Error(data.error||"সমস্যা হয়েছে");
+ return data;
+}
+
+async function login(){
+ const message=document.getElementById("loginMessage");
+ message.textContent="যাচাই হচ্ছে...";
+ try{
+  await api("/api/admin/login",{
+   method:"POST",
+   body:JSON.stringify({
+    username:document.getElementById("username").value,
+    password:document.getElementById("password").value
+   })
+  });
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+  document.getElementById("password").value="";
+  loadDashboard();
+ }catch(e){message.textContent=e.message;}
+}
+
+async function loadDashboard(){
+ try{
+  const d=await api("/api/admin/dashboard");
+  document.getElementById("online").textContent=d.online;
+  document.getElementById("waiting").textContent=d.waiting;
+  document.getElementById("reportCount").textContent=d.reports.length;
+  document.getElementById("blocked").textContent=d.blocked;
+
+  const users=document.getElementById("users");
+  users.innerHTML="";
+  d.users.forEach(u=>{
+   const div=document.createElement("div");
+   div.className="item";
+   const info=document.createElement("span");
+   info.textContent=(u.connected?"চ্যাটে যুক্ত":u.waiting?"অপেক্ষায়":"অনলাইনে")+
+    " | "+u.deviceId;
+   const btn=document.createElement("button");
+   btn.className="red";
+   btn.textContent="ব্লক";
+   btn.onclick=()=>blockUser(u.deviceId);
+   div.append(info,btn);
+   users.appendChild(div);
+  });
+
+  const reports=document.getElementById("reports");
+  reports.innerHTML="";
+  d.reports.forEach(r=>{
+   const div=document.createElement("div");
+   div.className="item";
+   div.textContent="অভিযোগ: "+r.reason+
+    " | রিপোর্টকারী: "+r.reporter+
+    " | অভিযুক্ত: "+r.reported+
+    " | "+new Date(r.time).toLocaleString("bn-BD");
+   reports.appendChild(div);
+  });
+ }catch(e){
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("login").classList.remove("hidden");
+  document.getElementById("loginMessage").textContent=e.message;
+ }
+}
+
+async function blockUser(deviceId){
+ if(!confirm("এই ইউজারকে ব্লক করতে চাও?"))return;
+ try{
+  await api("/api/admin/block",{
+   method:"POST",body:JSON.stringify({deviceId})
+  });
+  alert("ইউজার ব্লক করা হয়েছে।");
+  loadDashboard();
+ }catch(e){alert(e.message);}
+}
+
+async function logout(){
+ try{await api("/api/admin/logout",{method:"POST"});}catch(e){}
+ document.getElementById("dashboard").classList.add("hidden");
+ document.getElementById("login").classList.remove("hidden");
+ document.getElementById("loginMessage").textContent="লগআউট হয়েছে।";
+}
+</script>
+</body>
+</html>
