@@ -523,7 +523,7 @@ imageInput.onchange = async () => {
 
     URL.revokeObjectURL(objectURL);
 
-    const imageData = canvas.toDataURL("image/jpeg", 0.70);
+    const imageData = canvas.toDataURL("image/jpeg", 0.45);
 
     if (!socket.connected || !peerId) {
       throw new Error("Stranger disconnected.");
