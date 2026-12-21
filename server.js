@@ -193,7 +193,8 @@ app.get("/api/admin/dashboard", adminAuth, (req, res) => {
     waiting: waiting.length,
     reports: reports.slice(-100).reverse(),
     users: userList,
-    blocked: [...blocked.entries()].reduce((n, [id, set]) => n + set.size, 0)
+    blocked: adminBlocked.size,
+blockedUsers: [...adminBlocked]
   });
 });
 
