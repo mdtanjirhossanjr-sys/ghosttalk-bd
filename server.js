@@ -214,6 +214,55 @@ socket.on("voice-message", (data = {}) => {
     socket.emit("voice-error", {
       message: "No stranger connected."
     });
+    // SEND IMAGE MESSAGE
+socket.on("image-message", (data = {}) => {
+
+  const peerId = conversations.get(socket.id);
+
+  if (!peerId) {
+    socket.emit("image-error", {
+      message: "No stranger connected."
+    });
+    return;
+  }
+
+  const image = data.image;
+
+  if (
+    typeof image !== "string" ||
+    !/^data:image\/jpeg;base64,/i.test(image) ||
+    image.length > 750000
+  ) {
+    socket.emit("image-error", {
+      message: "Invalid or oversized image."
+    });
+    return;
+  }
+
+  const peer = io.sockets.sockets.get(peerId);
+
+  if (!peer) {
+    endChat(socket.id);
+
+    socket.emit("image-error", {
+      message: "Stranger disconnected."
+    });
+    return;
+  }
+
+  peer.emit("image-message", {
+    image: image,
+    sender: "stranger",
+    time: Date.now()
+  });
+
+  socket.emit("image-sent", {
+    success: true
+  });
+
+  console.log("Image delivered:", socket.id, "to", peerId);
+
+});
     return;
   }
 
