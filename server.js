@@ -206,43 +206,55 @@ io.on("connection", (socket) => {
   });
 
   // SEND VOICE MESSAGE
-  socket.on("voice-message", (data = {}) => {
+socket.on("voice-message", (data = {}) => {
 
-    const peerId = conversations.get(socket.id);
+  const peerId = conversations.get(socket.id);
 
-    if (!peerId) return;
-
-    const audio = data.audio;
-
-    if (
-      typeof audio !== "string" ||
-      !/^data:audio\/[a-z0-9.+-]+;base64,/i.test(audio) ||
-      audio.length > 650000
-    ) {
-      socket.emit("voice-error", {
-        message: "Invalid or oversized voice message."
-      });
-      return;
-    }
-
-    const peer = io.sockets.sockets.get(peerId);
-
-    if (!peer) {
-      endChat(socket.id);
-      return;
-    }
-
-    peer.emit("voice-message", {
-      audio,
-      sender: "stranger",
-      time: Date.now()
+  if (!peerId) {
+    socket.emit("voice-error", {
+      message: "No stranger connected."
     });
+    return;
+  }
 
-    socket.emit("voice-sent", {
-      success: true
+  const audio = data.audio;
+
+  // Allow audio MIME parameters such as codecs=opus
+  if (
+    typeof audio !== "string" ||
+    !/^data:audio\/[a-z0-9.+-]+(?:;[^,]*)?;base64,/i.test(audio) ||
+    audio.length > 650000
+  ) {
+    socket.emit("voice-error", {
+      message: "Invalid or oversized voice message."
     });
+    return;
+  }
 
+  const peer = io.sockets.sockets.get(peerId);
+
+  if (!peer) {
+    endChat(socket.id);
+
+    socket.emit("voice-error", {
+      message: "Stranger disconnected."
+    });
+    return;
+  }
+
+  peer.emit("voice-message", {
+    audio: audio,
+    sender: "stranger",
+    time: Date.now()
   });
+
+  socket.emit("voice-sent", {
+    success: true
+  });
+
+  console.log("Voice message delivered:", socket.id, "to", peerId);
+
+});
 
   // WEBRTC SIGNAL SUPPORT
   socket.on("webrtc-signal", (data = {}) => {
