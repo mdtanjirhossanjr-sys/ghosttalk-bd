@@ -216,6 +216,18 @@ app.post("/api/admin/block", adminAuth, (req, res) => {
 
   res.json({ success: true });
 });
+// Admin unblock user
+app.post("/api/admin/unblock", adminAuth, (req, res) => {
+  const deviceId = String(req.body.deviceId || "").slice(0, 150);
+
+  if (!deviceId) {
+    return res.status(400).json({ error: "ইউজার পাওয়া যায়নি।" });
+  }
+
+  adminBlocked.delete(deviceId);
+
+  res.json({ success: true });
+});
 
 // Admin logout
 app.post("/api/admin/logout", adminAuth, (req, res) => {
