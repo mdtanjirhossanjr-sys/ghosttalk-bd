@@ -495,6 +495,97 @@ function checkSpam(deviceId, message) {
 }
 
 async function moderateMessage(deviceId, message) {
+  
+async function moderateMessage(deviceId, message) {
+  const violation = detectTextViolation(message);
+
+  if (violation) {
+    const count = await pool.query(
+      `SELECT COUNT(*)::int AS total
+       FROM warnings
+       WHERE device_id=$1
+         AND category=$2
+         AND created_at > NOW() - INTERVAL '30 days'`,
+      [deviceId, violation.category]
+    );
+
+    const previous = count.rows[0].total;
+
+    if (violation.category === "sexual") {
+      await addWarning(deviceId, "sexual", violation.reason);
+
+      const duration = previous >= 1 ? 10080 : 1440;
+
+      return {
+        type: "ban",
+        ban: await createBan(
+          deviceId,
+          "sexual",
+          violation.reason,
+          duration,
+          false,
+          "system"
+        )
+      };
+    }
+
+    if (violation.category === "abuse") {
+      await addWarning(deviceId, "abuse", violation.reason);
+
+      return {
+        type: "ban",
+        ban: await createBan(
+          deviceId,
+          "abuse",
+          violation.reason,
+          60,
+          false,
+          "system"
+        )
+      };
+    }
+  }
+
+  if (checkSpam(deviceId, message)) {
+    const count = await pool.query(
+      `SELECT COUNT(*)::int AS total
+       FROM warnings
+       WHERE device_id=$1
+         AND category='spam'
+         AND created_at > NOW() - INTERVAL '30 days'`,
+      [deviceId]
+    );
+
+    if (count.rows[0].total >= 1) {
+      return {
+        type: "ban",
+        ban: await createBan(
+          deviceId,
+          "spam",
+          "বারবার স্প্যাম মেসেজ পাঠানো",
+          30,
+          false,
+          "system"
+        )
+      };
+    }
+
+    const total = await addWarning(
+      deviceId,
+      "spam",
+      "অতিরিক্ত বা একই ধরনের মেসেজ পাঠানো"
+    );
+
+    return {
+      type: "warning",
+      category: "spam",
+      total
+    };
+  }
+
+  return null;
+}
+
   const violation = detectTextViolation(message);
 
   if (violation) {
