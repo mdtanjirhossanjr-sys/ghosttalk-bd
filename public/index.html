@@ -244,35 +244,79 @@ report.onclick=()=>{
   stopVoice();
  }
 };
-
-voice.onclick=async()=>{
- if(!peerId)return alert("Find a stranger first.");
-
- try{
-  if(!localStream){
-   localStream=await navigator.mediaDevices.getUserMedia({
-    audio:true
-   });
+ 
+.onclick = async () => {
+  if (!peerId) {
+    alert("আগে একজন Stranger খুঁজে নাও!");
+    return;
   }
 
-  if(!pc){
-   pc=new RTCPeerConnection({
-    iceServers:[
-     {urls:"stun:stun.l.google.com:19302"}
-    ]
-   });
+  if (isRecording && mediaRecorder) {
+    mediaRecorder.stop();
+    return;
+  }
 
-   localStream.getTracks().forEach(track=>{
-    pc.addTrack(track,localStream);
-   });
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: true
+    });
 
-   pc.onicecandidate=e=>{
-    if(e.candidate){
-     socket.emit("webrtc-signal",{
-      signal:{candidate:e.candidate}
-     });
-    }
-   };
+    audioChunks = [];
+
+    let mimeType = MediaRecorder.isTypeSupported("audio/webm")
+      ? "audio/webm"
+      : "";
+
+    mediaRecorder = new MediaRecorder(
+      stream,
+      mimeType ? { mimeType } : {}
+    );
+
+    mediaRecorder.ondataavailable = event => {
+      if (event.data.size > 0) {
+        audioChunks.push(event.data);
+      }
+    };
+
+    mediaRecorder.onstop = () => {
+      const audioBlob = new Blob(audioChunks, {
+        type: mediaRecorder.mimeType
+      });
+
+      stream.getTracks().forEach(track => track.stop());
+
+      if (audioBlob.size > 450000) {
+        alert("ভয়েসটি অনেক বড় হয়েছে। ছোট করে রেকর্ড করো।");
+        voice.textContent = "🎤 Record Voice";
+        isRecording = false;
+        return;
+      }
+
+      const reader = new FileReader();
+
+      reader.onloadend = () => {
+        const audio = reader.result;
+
+        socket.emit("voice-message", { audio });
+
+        addVoiceMessage(audio, "You");
+
+        voice.textContent = "🎤 Record Voice";
+        isRecording = false;
+      };
+
+      reader.readAsDataURL(audioBlob);
+    };
+
+    mediaRecorder.start();
+    isRecording = true;
+    voice.textContent = "⏹ Stop & Send";
+    voiceStatus.textContent = "Recording...";
+
+  } catch (error) {
+    alert("Microphone permission দিন: " + error.message);
+  }
+};
 
    pc.ontrack=e=>{
     let audio=document.getElementById("remoteAudio");
