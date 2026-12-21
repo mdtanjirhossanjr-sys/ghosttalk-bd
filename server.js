@@ -227,6 +227,19 @@ app.post("/api/admin/unblock", adminAuth, (req, res) => {
   adminBlocked.delete(deviceId);
 
   res.json({ success: true });
+})
+// Admin dismiss report
+app.post("/api/admin/report-dismiss", adminAuth, (req, res) => {
+  const reportId = String(req.body.reportId || "");
+
+  const index = reports.findIndex(r => r.id === reportId);
+
+  if (index === -1) {
+    return res.status(404).json({ error: "রিপোর্ট পাওয়া যায়নি।" });
+  }
+
+  reports.splice(index, 1);
+  res.json({ success: true });
 });
 
 // Admin logout
@@ -327,6 +340,7 @@ io.on("connection", socket => {
       blocked.get(user.deviceId).add(peer.deviceId);
 
       reports.push({
+        id: crypto.randomBytes(12).toString("hex"),
         reporter: user.deviceId,
         reported: peer.deviceId,
         reason: String(data?.reason || "অভিযোগ").slice(0, 300),
