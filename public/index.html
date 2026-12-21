@@ -352,10 +352,21 @@ socket.on("matched",data=>{
  addSystem("You are now connected with a stranger.");
 });
 
-socket.on("partner-left",()=>{
- peerId=null;
- updateStatus("Stranger disconnected. Find someone new.");
- addSystem("The stranger has left the chat.");
+let manuallyLeft = false;
+let autoSearching = false;
+
+socket.on("partner-left", () => {
+  peerId = null;
+  updateStatus("অপর ব্যক্তি চলে গেছেন।");
+
+  if ($("autoFind").checked && !manuallyLeft) {
+    setTimeout(() => {
+      if (!peerId && $("autoFind").checked) {
+        updateStatus("নতুন Stranger খোঁজা হচ্ছে...");
+        socket.emit("find-stranger");
+      }
+    }, 1200);
+  }
 });
 
 // TEXT CHAT
