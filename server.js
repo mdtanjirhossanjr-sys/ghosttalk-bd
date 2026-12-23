@@ -878,6 +878,286 @@ app.post(
     }
   }
 );
+// =====================================
+// GHOSTTALK BD - ADVANCED ADMIN API
+// =====================================
+
+// WEBSITE SETTINGS
+app.get("/api/admin/settings", adminAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      "SELECT setting_key, setting_value FROM website_settings"
+    );
+
+    const settings = {};
+
+    for (const row of result.rows) {
+      settings[row.setting_key] = row.setting_value;
+    }
+
+    res.json({ success: true, settings });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "সেটিংস লোড করা যায়নি" });
+  }
+});
+
+app.post("/api/admin/settings", adminAuth, async (req, res) => {
+  try {
+    const allowed = [
+      "siteName",
+      "subtitle",
+      "welcomeText",
+      "maintenanceMode"
+    ];
+
+    const values = req.body || {};
+
+    for (const key of allowed) {
+      if (values[key] === undefined) continue;
+
+      const value = String(values[key]).slice(0, 1000);
+
+      await pool.query(
+        `INSERT INTO website_settings
+         (setting_key, setting_value, updated_at, updated_by)
+         VALUES ($1, $2, NOW(), $3)
+         ON CONFLICT (setting_key)
+         DO UPDATE SET
+           setting_value = EXCLUDED.setting_value,
+           updated_at = NOW(),
+           updated_by = EXCLUDED.updated_by`,
+        [key, value, req.adminId]
+      );
+    }
+
+    await addAdminLog(req, "UPDATE_SETTINGS", "website", "Website settings updated");
+
+    res.json({ success: true, message: "সেটিংস সংরক্ষণ হয়েছে" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "সেটিংস সংরক্ষণ করা যায়নি" });
+  }
+});
+
+// PUBLIC WEBSITE SETTINGS
+app.get("/api/site-settings", async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT setting_key, setting_value
+       FROM website_settings
+       WHERE setting_key IN ('siteName','subtitle','welcomeText','maintenanceMode')`
+    );
+
+    const settings = {};
+
+    for (const row of result.rows) {
+      settings[row.setting_key] = row.setting_value;
+    }
+
+    res.json(settings);
+  } catch (err) {
+    res.status(500).json({ error: "Settings unavailable" });
+  }
+});
+
+// REPORT DELETE
+app.post("/api/admin/report-delete", adminAuth, async (req, res) => {
+  try {
+    const reportId = clean(req.body.reportId, 100);
+
+    if (!reportId) {
+      return res.status(400).json({ error: "Report ID প্রয়োজন" });
+    }
+
+    const result = await pool.query(
+      "DELETE FROM reports WHERE id = $1 RETURNING id",
+      [reportId]
+    );
+
+    if (!result.rowCount) {
+      return res.status(404).json({ error: "রিপোর্ট পাওয়া যায়নি" });
+    }
+
+    await addAdminLog(
+      req,
+      "DELETE_REPORT",
+      reportId,
+      "Report permanently deleted"
+    );
+
+    res.json({ success: true, message: "রিপোর্ট মুছে ফেলা হয়েছে" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "রিপোর্ট মুছতে সমস্যা হয়েছে" });
+  }
+});
+
+// SAFETY RULE EDIT
+app.put("/api/admin/safety-rules/:id", adminAuth, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const title = clean(req.body.title, 200);
+    const description = clean(req.body.description, 1000);
+    const active = req.body.active === true || req.body.active === "true";
+
+    if (!Number.isInteger(id) || id < 1 || !title || !description) {
+      return res.status(400).json({ error: "সঠিক তথ্য দিন" });
+    }
+
+    const result = await pool.query(
+      `UPDATE safety_rules
+       SET title = $1, description = $2, active = $3
+       WHERE id = $4
+       RETURNING id`,
+      [title, description, active, id]
+    );
+
+    if (!result.rowCount) {
+      return res.status(404).json({ error: "নিয়মটি পাওয়া যায়নি" });
+    }
+
+    await addAdminLog(req, "EDIT_SAFETY_RULE", String(id), title);
+
+    res.json({ success: true, message: "নিয়ম আপডেট হয়েছে" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "নিয়ম আপডেট করা যায়নি" });
+  }
+});
+
+// SAFETY RULE DELETE
+app.delete("/api/admin/safety-rules/:id", adminAuth, async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id < 1) {
+      return res.status(400).json({ error: "সঠিক Rule ID দিন" });
+    }
+
+    const result = await pool.query(
+      "DELETE FROM safety_rules WHERE id = $1 RETURNING id",
+      [id]
+    );
+
+    if (!result.rowCount) {
+      return res.status(404).json({ error: "নিয়মটি পাওয়া যায়নি" });
+    }
+
+    await addAdminLog(req, "DELETE_SAFETY_RULE", String(id), "Safety rule deleted");
+
+    res.json({ success: true, message: "নিয়ম মুছে ফেলা হয়েছে" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "নিয়ম মুছতে সমস্যা হয়েছে" });
+  }
+});
+
+// ONLINE USER SEARCH
+app.get("/api/admin/users", adminAuth, async (req, res) => {
+  try {
+    const q = clean(req.query.q || "", 100).toLowerCase();
+    const result = [];
+
+    for (const [socketId, user] of users.entries()) {
+      const deviceId = String(user.deviceId || "");
+      const item = {
+        socketId,
+        deviceId,
+        connected: true,
+        waiting: waiting.includes(socketId)
+      };
+
+      if (
+        !q ||
+        deviceId.toLowerCase().includes(q) ||
+        socketId.toLowerCase().includes(q)
+      ) {
+        result.push(item);
+      }
+    }
+
+    res.json({ success: true, users: result });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "ইউজার লোড করা যায়নি" });
+  }
+});
+
+// DISCONNECT ONLINE USER
+app.post("/api/admin/disconnect", adminAuth, async (req, res) => {
+  try {
+    const socketId = clean(req.body.socketId, 150);
+
+    if (!socketId) {
+      return res.status(400).json({ error: "Socket ID প্রয়োজন" });
+    }
+
+    const socket = io.sockets.sockets.get(socketId);
+
+    if (!socket) {
+      return res.status(404).json({ error: "ইউজার বর্তমানে অনলাইনে নেই" });
+    }
+
+    removeFromWaiting(socketId);
+    socket.emit("admin-disconnected", {
+      message: "অ্যাডমিন আপনাকে চ্যাট থেকে বিচ্ছিন্ন করেছেন"
+    });
+
+    await addAdminLog(
+      req,
+      "DISCONNECT_USER",
+      socketId,
+      "Online user disconnected"
+    );
+
+    socket.disconnect(true);
+
+    res.json({ success: true, message: "ইউজার Disconnect করা হয়েছে" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Disconnect করা যায়নি" });
+  }
+});
+
+// DATABASE EXPORT - NO CHAT CONTENT
+app.get("/api/admin/export", adminAuth, async (req, res) => {
+  try {
+    const [reports, bans, blocks, rules, settings, logs] =
+      await Promise.all([
+        pool.query("SELECT * FROM reports ORDER BY created_at DESC"),
+        pool.query("SELECT * FROM user_bans ORDER BY created_at DESC"),
+        pool.query("SELECT * FROM admin_blocks ORDER BY created_at DESC"),
+        pool.query("SELECT * FROM safety_rules ORDER BY id"),
+        pool.query("SELECT * FROM website_settings ORDER BY setting_key"),
+        pool.query("SELECT * FROM admin_logs ORDER BY created_at DESC LIMIT 1000")
+      ]);
+
+    const backup = {
+      product: "GhostTalK BD",
+      exportedAt: new Date().toISOString(),
+      reports: reports.rows,
+      bans: bans.rows,
+      adminBlocks: blocks.rows,
+      safetyRules: rules.rows,
+      settings: settings.rows,
+      adminLogs: logs.rows
+    };
+
+    await addAdminLog(req, "DATABASE_EXPORT", "database", "Admin data exported");
+
+    res.setHeader(
+      "Content-Disposition",
+      'attachment; filename="ghosttalk-admin-backup.json"'
+    );
+    res.setHeader("Content-Type", "application/json");
+
+    res.json(backup);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Backup তৈরি করা যায়নি" });
+  }
+});
 
 // ================================
 // ADMIN LOGOUT
