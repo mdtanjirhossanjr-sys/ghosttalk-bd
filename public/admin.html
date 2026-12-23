@@ -866,11 +866,9 @@ $("banForm").addEventListener("submit",async e=>{
 
  if(!confirm(
   banType==="permanent"
-   ?"এই ইউজারকে স্থায়ীভাবে ব্যান করতে চাও?"
-   ?""
-   :""
-  : "এই ইউজারকে সাময়িকভাবে ব্যান করতে চাও?"
- ))return;
+    ? "এই ইউজারকে স্থায়ীভাবে ব্যান করতে চাও?"
+    : "এই ইউজারকে সাময়িকভাবে ব্যান করতে চাও?"
+)) return;
 
  try{
   await api("/api/admin/ban",{
