@@ -1,140 +1,336 @@
-
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GhostTalK BD - Stranger Chat</title>
+<meta name="theme-color" content="#0b1020">
+<title>GhostTalK BD - অপরিচিত মানুষের সঙ্গে চ্যাট</title>
 <script src="/socket.io/socket.io.js"></script>
 
 <style>
 *{box-sizing:border-box}
+
 body{
- margin:0;min-height:100vh;
+ margin:0;
+ min-height:100vh;
  font-family:Arial,sans-serif;
- background:radial-gradient(circle at top,#202b49,#090d19 65%);
+ background:radial-gradient(circle at top,#26345b,#090d19 68%);
  color:#f5f7ff;
- display:flex;justify-content:center;
- padding:18px 12px
+ display:flex;
+ justify-content:center;
+ padding:16px 12px;
 }
+
+button,input{font-family:inherit}
 .app{width:100%;max-width:500px}
+
 .panel{
- background:rgba(20,27,46,.92);
- border:1px solid #303c5b;
- border-radius:22px;
- padding:20px;
- box-shadow:0 15px 45px #0006
+ background:rgba(18,26,45,.96);
+ border:1px solid #344363;
+ border-radius:23px;
+ padding:19px;
+ box-shadow:0 18px 50px #0007;
 }
-.brand{display:flex;align-items:center;gap:12px}
+
+.brand{
+ display:flex;
+ align-items:center;
+ gap:12px;
+}
+
 .logo{
- width:48px;height:48px;flex-shrink:0;
+ width:49px;
+ height:49px;
+ flex-shrink:0;
  background:linear-gradient(135deg,#667aff,#a45cff);
- border-radius:15px;padding:9px
+ border-radius:15px;
+ padding:9px;
+ box-shadow:0 5px 20px #705cff55;
 }
-.brand h2{margin:0;font-size:21px;letter-spacing:.5px}
-.brand small{color:#9ca9c8}
-.subtitle{color:#aab5d0;font-size:13px;margin-top:18px}
-h1{font-size:27px;margin:25px 0 10px}
+
+.brand h2{
+ margin:0;
+ font-size:21px;
+ letter-spacing:.4px;
+}
+
+.brand small{
+ color:#aab7d4;
+ font-size:12px;
+}
+
+.subtitle{
+ color:#aab7d0;
+ font-size:13px;
+ margin-top:18px;
+ line-height:1.6;
+}
+
+h1{
+ font-size:27px;
+ margin:23px 0 10px;
+}
+
 .rules{
- background:#111a2e;border:1px solid #303c5b;
- padding:15px;border-radius:15px;
- margin:18px 0;color:#c6d0e8;font-size:14px
+ background:#101a30;
+ border:1px solid #344363;
+ padding:15px;
+ border-radius:16px;
+ margin:18px 0;
+ color:#c6d0e8;
+ font-size:14px;
+ line-height:1.5;
 }
+
 .rules li{margin:10px 0}
-.check{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:#c6d0e8}
-button{
- border:0;cursor:pointer;color:white;
- font-weight:bold;letter-spacing:.3px;
- border-radius:12px;padding:13px 15px;
- transition:.2s
+
+.check{
+ display:flex;
+ gap:9px;
+ align-items:flex-start;
+ font-size:13px;
+ color:#c6d0e8;
+ line-height:1.5;
 }
+
+.check input{
+ margin-top:3px;
+ accent-color:#7185ff;
+}
+
+button{
+ border:0;
+ cursor:pointer;
+ color:white;
+ font-weight:bold;
+ letter-spacing:.2px;
+ border-radius:12px;
+ padding:13px 15px;
+ transition:.2s;
+}
+
 button:active{transform:scale(.97)}
-.primary{background:linear-gradient(120deg,#586fff,#934dff)}
-.secondary{background:#293653;border:1px solid #405071}
-.danger{background:#9e344d}
 button:disabled{opacity:.45;cursor:not-allowed}
+
+.primary{
+ background:linear-gradient(120deg,#586fff,#934dff);
+}
+
+.secondary{
+ background:#293653;
+ border:1px solid #405071;
+}
+
+.danger{background:#a63752}
+
 .full{width:100%;margin-top:15px}
 .hidden{display:none!important}
+
 .header{
- display:flex;justify-content:space-between;
- align-items:center;gap:10px;margin-bottom:15px
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:8px;
+ margin-bottom:15px;
 }
+
 .online{
- color:#71f0b0;background:#12372e;
+ color:#71f0b0;
+ background:#12372e;
  border:1px solid #23654e;
- border-radius:30px;padding:8px 11px;
- font-size:11px;font-weight:bold;white-space:nowrap
+ border-radius:30px;
+ padding:8px 10px;
+ font-size:11px;
+ font-weight:bold;
+ white-space:nowrap;
 }
+
 .status{
- background:#111a2e;border:1px solid #303c5b;
- border-radius:12px;padding:11px;
- color:#b9c7e7;font-size:13px;margin-bottom:13px
+ background:#111a2e;
+ border:1px solid #303c5b;
+ border-radius:12px;
+ padding:11px;
+ color:#b9c7e7;
+ font-size:13px;
+ margin-bottom:13px;
+ line-height:1.5;
 }
+
 .chat{
- height:390px;overflow-y:auto;
- background:#0d1425;border:1px solid #293653;
- border-radius:16px;padding:13px;
- display:flex;flex-direction:column;gap:10px
+ height:390px;
+ overflow-y:auto;
+ background:#0d1425;
+ border:1px solid #293653;
+ border-radius:16px;
+ padding:13px;
+ display:flex;
+ flex-direction:column;
+ gap:10px;
+ scroll-behavior:smooth;
 }
+
 .msg{
- max-width:85%;padding:11px 13px;
- border-radius:15px;overflow-wrap:anywhere;
- font-size:14px;line-height:1.5
+ max-width:85%;
+ padding:11px 13px;
+ border-radius:15px;
+ overflow-wrap:anywhere;
+ font-size:14px;
+ line-height:1.5;
 }
-.me{align-self:flex-end;background:#5269df;border-bottom-right-radius:4px}
-.other{align-self:flex-start;background:#26334e;border-bottom-left-radius:4px}
+
+.me{
+ align-self:flex-end;
+ background:#5269df;
+ border-bottom-right-radius:4px;
+}
+
+.other{
+ align-self:flex-start;
+ background:#26334e;
+ border-bottom-left-radius:4px;
+}
+
 .system{
- align-self:center;color:#8f9fbd;
- font-size:12px;text-align:center;padding:5px
+ align-self:center;
+ color:#8f9fbd;
+ font-size:12px;
+ text-align:center;
+ padding:5px;
 }
-.msg audio{width:100%;max-width:230px}
+
+.msg audio{
+ width:100%;
+ max-width:230px;
+}
+
 .chat-image{
- display:block;max-width:180px;max-height:140px;
- width:auto;height:auto;object-fit:cover;
- border-radius:10px;cursor:pointer
+ display:block;
+ max-width:180px;
+ max-height:140px;
+ width:auto;
+ height:auto;
+ object-fit:contain;
+ border-radius:10px;
+ cursor:pointer;
 }
-.composer{margin-top:13px;position:relative}
-.input-row{display:flex;gap:8px}
+
+.composer{
+ margin-top:13px;
+ position:relative;
+}
+
+.input-row{
+ display:flex;
+ gap:8px;
+}
+
 input[type=text]{
- min-width:0;flex:1;background:#111a2e;
- color:white;border:1px solid #34415f;
- border-radius:12px;padding:13px;font-size:14px;
- outline:none
+ min-width:0;
+ flex:1;
+ background:#111a2e;
+ color:white;
+ border:1px solid #34415f;
+ border-radius:12px;
+ padding:13px;
+ font-size:14px;
+ outline:none;
 }
+
 input:focus{border-color:#7185ff}
+
 .emoji-panel{
- position:absolute;bottom:55px;left:0;
- background:#202b45;border:1px solid #455474;
- padding:10px;border-radius:13px;
- display:grid;grid-template-columns:repeat(8,1fr);
- gap:5px;z-index:5;width:100%;
- max-height:160px;overflow:auto
+ position:absolute;
+ bottom:55px;
+ left:0;
+ background:#202b45;
+ border:1px solid #455474;
+ padding:10px;
+ border-radius:13px;
+ display:grid;
+ grid-template-columns:repeat(8,1fr);
+ gap:5px;
+ z-index:5;
+ width:100%;
+ max-height:160px;
+ overflow:auto;
 }
+
 .emoji-panel button{
- padding:7px 2px;background:#303e5d;
- font-size:19px;border-radius:8px
+ padding:7px 2px;
+ background:#303e5d;
+ font-size:19px;
+ border-radius:8px;
 }
+
 .actions{
- display:grid;grid-template-columns:1fr 1fr;
- gap:9px;margin-top:12px
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:9px;
+ margin-top:12px;
 }
-.actions button{font-size:12px;padding:13px 5px}
+
+.actions button{
+ font-size:12px;
+ padding:13px 5px;
+}
+
 .actions .wide{grid-column:span 2}
+
+.auto-box{
+ grid-column:span 2;
+ display:flex;
+ align-items:center;
+ gap:9px;
+ padding:11px;
+ background:#111a2e;
+ border:1px solid #303c5b;
+ border-radius:11px;
+ color:#c6d0e8;
+ font-size:12px;
+}
+
+.auto-box input{
+ accent-color:#7185ff;
+ width:17px;
+ height:17px;
+}
+
 .footer{
- text-align:center;color:#8795b5;
- font-size:12px;margin:20px 0 5px
+ text-align:center;
+ color:#8795b5;
+ font-size:12px;
+ margin:20px 0 5px;
+ line-height:1.7;
 }
-.footer a{color:#9caaff;text-decoration:none;font-weight:bold}
+
+.footer a{
+ color:#9caaff;
+ text-decoration:none;
+ font-weight:bold;
+}
+
 .viewer{
- position:fixed;inset:0;background:#000e;
- display:flex;align-items:center;justify-content:center;
- z-index:20;padding:15px
+ position:fixed;
+ inset:0;
+ background:#000e;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ z-index:20;
+ padding:15px;
 }
-.viewer img{max-width:100%;max-height:90vh;object-fit:contain}
+
+.viewer img{
+ max-width:100%;
+ max-height:90vh;
+ object-fit:contain;
+}
+
 @media(max-width:380px){
  .chat{height:340px}
  .brand h2{font-size:18px}
  .actions button{font-size:11px}
+ .panel{padding:15px}
 }
 </style>
 </head>
@@ -142,8 +338,9 @@ input:focus{border-color:#7185ff}
 <body>
 <div class="app">
 
-<!-- WELCOME PAGE -->
+<!-- স্বাগতম পৃষ্ঠা -->
 <section id="welcome" class="panel">
+
  <div class="brand">
   <svg class="logo" viewBox="0 0 40 40" fill="none">
    <path d="M7 9.5C7 7.57 8.57 6 10.5 6h19A4.5 4.5 0 0 1 34 10.5v14a4.5 4.5 0 0 1-4.5 4.5H19l-9 6v-6h-.5A4.5 4.5 0 0 1 5 24.5v-14A4.5 4.5 0 0 1 9.5 6" stroke="white" stroke-width="2.5" stroke-linejoin="round"/>
@@ -151,42 +348,47 @@ input:focus{border-color:#7185ff}
   </svg>
   <div>
    <h2>GhostTalK BD</h2>
-   <small>Connect with strangers</small>
+   <small>নতুন মানুষের সঙ্গে পরিচিত হোন</small>
   </div>
  </div>
 
- <p class="subtitle">RANDOM STRANGER CHAT PLATFORM</p>
- <h1>Meet someone new.</h1>
- <p style="color:#aab5d0;line-height:1.6;font-size:14px">
-  Chat with new people, share messages, voice notes and photos.
+ <p class="subtitle">বাংলাদেশের অপরিচিত মানুষের সঙ্গে কথা বলুন</p>
+
+ <h1>নতুন কারো সঙ্গে পরিচিত হোন!</h1>
+
+ <p style="color:#aab5d0;line-height:1.7;font-size:14px">
+  নতুন মানুষের সঙ্গে কথা বলুন, মেসেজ পাঠান, ভয়েস মেসেজ ও ছবি শেয়ার করুন।
  </p>
 
  <div class="rules">
-  <strong style="color:white">Community Rules</strong>
+  <strong style="color:white">কমিউনিটি নিয়মাবলি</strong>
   <ol>
-   <li>Respect every person.</li>
-   <li>No harassment, bullying or threats.</li>
-   <li>Never share passwords or private information.</li>
-   <li>Do not send inappropriate or harmful content.</li>
-   <li>Use Report & Block for suspicious users.</li>
-   <li>This platform is intended for users aged 18+.</li>
+   <li>প্রত্যেকের সঙ্গে সম্মানজনক আচরণ করুন।</li>
+   <li>কাউকে হয়রানি, অপমান বা হুমকি দেবেন না।</li>
+   <li>নিজের পাসওয়ার্ড বা ব্যক্তিগত তথ্য শেয়ার করবেন না।</li>
+   <li>অশালীন বা ক্ষতিকর কনটেন্ট পাঠাবেন না।</li>
+   <li>সন্দেহজনক ব্যবহারকারীকে রিপোর্ট ও ব্লক করুন।</li>
+   <li>এই প্ল্যাটফর্ম শুধুমাত্র ১৮ বছর বা তার বেশি বয়সীদের জন্য।</li>
   </ol>
  </div>
 
  <label class="check">
   <input type="checkbox" id="agree">
-  <span>I have read and agree to the community rules.</span>
+  <span>আমি কমিউনিটি নিয়মাবলি পড়েছি এবং সম্মতি দিচ্ছি।</span>
  </label>
 
  <button id="start" class="primary full" disabled>
-  AGREE & START CHATTING
+  সম্মতি দিয়ে চ্যাট শুরু করুন
  </button>
 
- <p id="welcomeOnline" class="subtitle" style="text-align:center">Connecting...</p>
+ <p id="welcomeOnline" class="subtitle" style="text-align:center">
+  সংযোগ স্থাপন হচ্ছে...
+ </p>
 </section>
 
-<!-- CHAT PAGE -->
+<!-- চ্যাট পৃষ্ঠা -->
 <section id="chatPage" class="panel hidden">
+
  <div class="header">
   <div class="brand">
    <svg class="logo" viewBox="0 0 40 40" fill="none">
@@ -195,50 +397,87 @@ input:focus{border-color:#7185ff}
    </svg>
    <div>
     <h2>GhostTalK BD</h2>
-    <small>Stranger Chat</small>
+    <small>অপরিচিত মানুষের সঙ্গে চ্যাট</small>
    </div>
   </div>
-  <span id="chatOnline" class="online">0 ONLINE</span>
+
+  <span id="chatOnline" class="online">০ জন অনলাইন</span>
  </div>
 
- <div id="status" class="status">Ready to connect.</div>
+ <div id="status" class="status">
+  নতুন কারো সঙ্গে কথা বলতে Stranger খুঁজুন।
+ </div>
+
  <div id="chat" class="chat">
-  <div class="system">Welcome to GhostTalK BD</div>
+  <div class="system">GhostTalK BD-তে স্বাগতম!</div>
  </div>
 
  <div class="composer">
   <div id="emojiPanel" class="emoji-panel hidden"></div>
+
   <div class="input-row">
-   <input id="message" type="text" placeholder="Write a message..." autocomplete="off">
-   <button id="send" class="primary">SEND</button>
+   <input id="message" type="text"
+    placeholder="আপনার মেসেজ লিখুন..."
+    autocomplete="off"
+    maxlength="2000">
+
+   <button id="send" class="primary">পাঠান</button>
   </div>
-  <button id="emojiBtn" class="secondary" style="margin-top:8px;width:100%">EMOJI</button>
+
+  <button id="emojiBtn" class="secondary"
+   style="margin-top:8px;width:100%">
+   ইমোজি
+  </button>
  </div>
 
  <div class="actions">
-  <button id="find" class="primary">FIND STRANGER</button>
-  <button id="leave" class="secondary">LEAVE CHAT</button>
-  <label>
-  <input type="checkbox" id="autoFind" checked>
-  স্বয়ংক্রিয়ভাবে নতুন Stranger খুঁজবে
-</label>
-  <button id="voice" class="secondary">RECORD VOICE</button>
-  <button id="imageBtn" class="secondary">SEND PHOTO</button>
-  <button id="report" class="danger wide">REPORT & BLOCK</button>
+
+  <button id="find" class="primary">
+   নতুন Stranger খুঁজুন
+  </button>
+
+  <button id="leave" class="secondary">
+   চ্যাট ছাড়ুন
+  </button>
+
+  <label class="auto-box">
+   <input type="checkbox" id="autoFind" checked>
+   <span>স্বয়ংক্রিয়ভাবে নতুন Stranger খুঁজবে</span>
+  </label>
+
+  <button id="voice" class="secondary">
+   ভয়েস রেকর্ড করুন
+  </button>
+
+  <button id="imageBtn" class="secondary">
+   ছবি পাঠান
+  </button>
+
+  <button id="report" class="danger wide">
+   রিপোর্ট ও ব্লক করুন
+  </button>
+
  </div>
 
- <input id="imageInput" type="file" accept="image/*" hidden>
+ <input id="imageInput" type="file"
+  accept="image/*" hidden>
+
  <div id="voiceStatus" class="subtitle"></div>
+
 </section>
 
 <div class="footer">
- GhostTalk BD @2026 |
- <a href="https://www.facebook.com/yourtanjirhossen" target="_blank" rel="noopener">MD TANJIR HOSSAN JR.</a>
+ GhostTalK BD © 2026 |
+ <a href="https://www.facebook.com/yourtanjirhossen"
+ target="_blank" rel="noopener">
+ MD TANJIR HOSSAN JR.
+ </a>
 </div>
+
 </div>
 
 <div id="imageViewer" class="viewer hidden">
- <img id="viewerImage" alt="Full size photo">
+ <img id="viewerImage" alt="সম্পূর্ণ ছবি">
 </div>
 
 <script>
@@ -251,15 +490,33 @@ let mediaRecorder = null;
 let recordingStream = null;
 let pendingImage = null;
 let isRecording = false;
+let manuallyLeft = false;
+let autoSearchTimer = null;
+let searching = false;
+let hasStarted = false;
 
 let deviceId = localStorage.getItem("ghosttalk_device");
+
 if(!deviceId){
  deviceId = "guest_" + Math.random().toString(36).slice(2);
  localStorage.setItem("ghosttalk_device",deviceId);
 }
 
+function identifyUser(){
+ socket.emit("identify",{
+  deviceId,
+  name:"Guest"
+ });
+}
+
 socket.on("connect",()=>{
- socket.emit("identify",{deviceId,name:"Guest"});
+ identifyUser();
+
+ if(hasStarted){
+  peerId = null;
+  searching = false;
+  updateStatus("সার্ভারের সঙ্গে সংযোগ হয়েছে। নতুন Stranger খুঁজুন।");
+ }
 });
 
 function updateStatus(message){
@@ -267,294 +524,439 @@ function updateStatus(message){
 }
 
 function addSystem(message){
- const div=document.createElement("div");
- div.className="system";
- div.textContent=message;
+ const div = document.createElement("div");
+ div.className = "system";
+ div.textContent = message;
  $("chat").appendChild(div);
- $("chat").scrollTop=$("chat").scrollHeight;
+ $("chat").scrollTop = $("chat").scrollHeight;
 }
 
 function addMessage(message,type){
- const div=document.createElement("div");
- div.className="msg "+type;
- div.textContent=message;
+ const div = document.createElement("div");
+ div.className = "msg " + type;
+ div.textContent = message;
  $("chat").appendChild(div);
- $("chat").scrollTop=$("chat").scrollHeight;
+ $("chat").scrollTop = $("chat").scrollHeight;
 }
 
 function addVoiceMessage(audio,type){
- const div=document.createElement("div");
- div.className="msg "+type;
- const player=document.createElement("audio");
- player.controls=true;
- player.src=audio;
- player.preload="metadata";
+ const div = document.createElement("div");
+ div.className = "msg " + type;
+
+ const player = document.createElement("audio");
+ player.controls = true;
+ player.src = audio;
+ player.preload = "metadata";
+
  div.appendChild(player);
  $("chat").appendChild(div);
- $("chat").scrollTop=$("chat").scrollHeight;
+ $("chat").scrollTop = $("chat").scrollHeight;
 }
 
 function addImageMessage(image,type){
- const div=document.createElement("div");
- div.className="msg "+type;
- const img=document.createElement("img");
- img.src=image;
- img.className="chat-image";
- img.alt="Shared photo";
+ const div = document.createElement("div");
+ div.className = "msg " + type;
+
+ const img = document.createElement("img");
+ img.src = image;
+ img.className = "chat-image";
+ img.alt = "শেয়ার করা ছবি";
+
  img.addEventListener("click",()=>{
-  $("viewerImage").src=image;
+  $("viewerImage").src = image;
   $("imageViewer").classList.remove("hidden");
  });
+
  div.appendChild(img);
  $("chat").appendChild(div);
- $("chat").scrollTop=$("chat").scrollHeight;
+ $("chat").scrollTop = $("chat").scrollHeight;
 }
 
 $("imageViewer").addEventListener("click",()=>{
  $("imageViewer").classList.add("hidden");
- $("viewerImage").src="";
+ $("viewerImage").src = "";
 });
 
-// ONLINE COUNT
+// অনলাইন ব্যবহারকারী
 socket.on("online-count",count=>{
- $("chatOnline").textContent=count+" ONLINE";
- $("welcomeOnline").textContent="● "+count+" users online";
+ const number = Number(count)||0;
+
+ $("chatOnline").textContent = number+" জন অনলাইন";
+ $("welcomeOnline").textContent = "● "+number+" জন ব্যবহারকারী অনলাইনে আছেন";
 });
 
-// WELCOME
+// স্বাগতম পৃষ্ঠা
 $("agree").addEventListener("change",()=>{
- $("start").disabled=!$("agree").checked;
+ $("start").disabled = !$("agree").checked;
 });
 
 $("start").addEventListener("click",()=>{
  if(!$("agree").checked)return;
+
+ hasStarted = true;
+
  $("welcome").classList.add("hidden");
  $("chatPage").classList.remove("hidden");
- socket.emit("identify",{deviceId,name:"Guest"});
- updateStatus("Ready. Find a stranger to start chatting.");
+
+ identifyUser();
+
+ updateStatus("সংযোগ প্রস্তুত। নতুন Stranger খুঁজুন।");
 });
 
-// MATCHING
-$("find").addEventListener("click",()=>{
- manuallyLeft = false;
- peerId=null;
- pendingImage=null;
- $("imageInput").value="";
- $("chat").innerHTML="";
+// সার্চ বন্ধ করার সহায়ক ফাংশন
+function clearAutoSearch(){
+ if(autoSearchTimer){
+  clearTimeout(autoSearchTimer);
+  autoSearchTimer = null;
+ }
+}
+
+// রেকর্ডিং বন্ধ
+function stopRecording(){
+ if(mediaRecorder && mediaRecorder.state==="recording"){
+  mediaRecorder.stop();
+ }
+
+ isRecording = false;
+ $("voice").textContent = "ভয়েস রেকর্ড করুন";
+}
+
+// নতুন Stranger খোঁজা
+function findStranger(){
+ if(!socket.connected){
+  updateStatus("সার্ভারের সঙ্গে সংযোগ নেই। আবার চেষ্টা করুন।");
+  return;
+ }
+
+ if(searching)return;
+
+ clearAutoSearch();
  stopRecording();
+
+ manuallyLeft = false;
+ peerId = null;
+ searching = true;
+ pendingImage = null;
+
+ $("imageInput").value = "";
+ $("chat").innerHTML = "";
  $("emojiPanel").classList.add("hidden");
- updateStatus("Searching for a stranger...");
+ $("voiceStatus").textContent = "";
+
+ updateStatus("নতুন Stranger খোঁজা হচ্ছে...");
+
  socket.emit("find-stranger");
-});
+}
+
+$("find").addEventListener("click",findStranger);
 
 socket.on("searching",()=>{
- updateStatus("Searching for someone...");
+ searching = true;
+ updateStatus("আপনার জন্য একজন Stranger খোঁজা হচ্ছে...");
 });
 
 socket.on("matched",data=>{
- peerId=data.peerId;
- updateStatus("Connected with a stranger. Say hello!");
- addSystem("You are now connected with a stranger.");
+ if(!data || !data.peerId)return;
+
+ clearAutoSearch();
+
+ peerId = data.peerId;
+ searching = false;
+ manuallyLeft = false;
+
+ updateStatus("একজন Stranger-এর সঙ্গে সংযুক্ত হয়েছেন। কথা শুরু করুন!");
+ addSystem("আপনি একজন নতুন মানুষের সঙ্গে যুক্ত হয়েছেন।");
 });
 
-let manuallyLeft = false;
-let autoSearching = false;
+// Stranger চলে গেলে
+socket.on("partner-left",()=>{
+ peerId = null;
+ searching = false;
 
-socket.on("partner-left", () => {
-  peerId = null;
-  updateStatus("অপর ব্যক্তি চলে গেছেন।");
+ stopRecording();
 
-  if ($("autoFind").checked && !manuallyLeft) {
-    setTimeout(() => {
-      if (!peerId && $("autoFind").checked) {
-        updateStatus("নতুন Stranger খোঁজা হচ্ছে...");
-        socket.emit("find-stranger");
-      }
-    }, 1200);
-  }
+ updateStatus("অপর ব্যক্তি চ্যাট ছেড়ে চলে গেছেন।");
+ addSystem("অপর ব্যক্তি সংযোগ বিচ্ছিন্ন করেছেন।");
+
+ if($("autoFind").checked && !manuallyLeft){
+  clearAutoSearch();
+
+  autoSearchTimer = setTimeout(()=>{
+   if(
+    !peerId &&
+    !searching &&
+    $("autoFind").checked &&
+    !manuallyLeft &&
+    hasStarted
+   ){
+    findStranger();
+   }
+  },1200);
+ }
 });
 
 // TEXT CHAT
 function sendText(){
- const message=$("message").value.trim();
+ const message = $("message").value.trim();
+
  if(!message)return;
+
  if(!peerId){
-  updateStatus("First connect with a stranger.");
+  updateStatus("প্রথমে একজন Stranger-এর সঙ্গে সংযুক্ত হন।");
   return;
  }
+
  socket.emit("text-message",{message});
+
  addMessage(message,"me");
- $("message").value="";
+
+ $("message").value = "";
 }
 
 $("send").addEventListener("click",sendText);
+
 $("message").addEventListener("keydown",e=>{
- if(e.key==="Enter")sendText();
+ if(e.key==="Enter"){
+  e.preventDefault();
+  sendText();
+ }
 });
 
 socket.on("text-message",data=>{
- const message=typeof data==="string"?data:data.message;
+ const message = typeof data==="string"
+  ? data
+  : data?.message;
+
  if(message)addMessage(message,"other");
 });
 
 // VOICE MESSAGE
 $("voice").addEventListener("click",async()=>{
  if(!peerId){
-  updateStatus("First connect with a stranger.");
+  updateStatus("প্রথমে একজন Stranger-এর সঙ্গে সংযুক্ত হন।");
   return;
  }
+
  if(isRecording){
   stopRecording();
   return;
  }
 
+ if(!navigator.mediaDevices?.getUserMedia){
+  $("voiceStatus").textContent =
+   "মাইক্রোফোন ব্যবহারের জন্য HTTPS সংযোগ প্রয়োজন।";
+  return;
+ }
+
  try{
-  recordingStream=await navigator.mediaDevices.getUserMedia({audio:true});
-  const mimeType=[
+  recordingStream =
+   await navigator.mediaDevices.getUserMedia({audio:true});
+
+  const mimeType = [
    "audio/webm;codecs=opus",
    "audio/webm",
    "audio/ogg"
   ].find(type=>MediaRecorder.isTypeSupported(type));
 
-  mediaRecorder=new MediaRecorder(
+  mediaRecorder = new MediaRecorder(
    recordingStream,
-   mimeType?{mimeType}:{}
+   mimeType ? {mimeType} : {}
   );
 
-  const chunks=[];
-  mediaRecorder.ondataavailable=e=>{
+  const chunks = [];
+
+  mediaRecorder.ondataavailable = e=>{
    if(e.data.size>0)chunks.push(e.data);
   };
 
-  mediaRecorder.onstop=()=>{
-   const blob=new Blob(chunks,{type:mediaRecorder.mimeType||"audio/webm"});
-   const reader=new FileReader();
+  mediaRecorder.onstop = ()=>{
+   const blob = new Blob(chunks,{
+    type:mediaRecorder.mimeType||"audio/webm"
+   });
 
-   reader.onloadend=()=>{
-    if(peerId){
-     socket.emit("voice-message",{audio:reader.result});
+   const reader = new FileReader();
+
+   reader.onloadend = ()=>{
+    if(peerId && socket.connected){
+     socket.emit("voice-message",{
+      audio:reader.result
+     });
+
      addVoiceMessage(reader.result,"me");
-     $("voiceStatus").textContent="Voice message sent.";
+     $("voiceStatus").textContent = "ভয়েস মেসেজ পাঠানো হয়েছে।";
+    }else{
+     $("voiceStatus").textContent =
+      "সংযোগ বিচ্ছিন্ন হওয়ায় ভয়েস পাঠানো যায়নি।";
     }
    };
+
    reader.readAsDataURL(blob);
 
    if(recordingStream){
     recordingStream.getTracks().forEach(track=>track.stop());
-    recordingStream=null;
+    recordingStream = null;
    }
   };
 
   mediaRecorder.start();
-  isRecording=true;
-  $("voice").textContent="STOP RECORDING";
-  $("voiceStatus").textContent="Recording...";
+  isRecording = true;
+
+  $("voice").textContent = "রেকর্ডিং বন্ধ করুন";
+  $("voiceStatus").textContent = "রেকর্ডিং চলছে... বন্ধ করতে বাটনে চাপ দিন।";
+
  }catch(error){
-  $("voiceStatus").textContent="Microphone permission required.";
+  $("voiceStatus").textContent =
+   "মাইক্রোফোন ব্যবহারের অনুমতি দিন।";
  }
 });
 
-function stopRecording(){
- if(mediaRecorder && mediaRecorder.state==="recording"){
-  mediaRecorder.stop();
- }
- isRecording=false;
- $("voice").textContent="RECORD VOICE";
-}
-
 socket.on("voice-message",data=>{
- const audio=typeof data==="string"?data:data.audio;
+ const audio = typeof data==="string"
+  ? data
+  : data?.audio;
+
  if(audio)addVoiceMessage(audio,"other");
 });
 
 socket.on("voice-sent",()=>{
- $("voiceStatus").textContent="Voice message delivered.";
+ $("voiceStatus").textContent = "ভয়েস মেসেজ পৌঁছে গেছে।";
 });
 
 socket.on("voice-error",data=>{
- $("voiceStatus").textContent=data?.message||"Voice could not be sent.";
+ $("voiceStatus").textContent =
+  data?.message||"ভয়েস পাঠানো যায়নি।";
 });
 
 // PHOTO MESSAGE
 $("imageBtn").addEventListener("click",()=>{
  if(!peerId){
-  updateStatus("First connect with a stranger.");
+  updateStatus("প্রথমে একজন Stranger-এর সঙ্গে সংযুক্ত হন।");
   return;
  }
+
  $("imageInput").click();
 });
 
 $("imageInput").addEventListener("change",e=>{
- const file=e.target.files[0];
+ const file = e.target.files[0];
+
  if(!file)return;
 
  if(!file.type.startsWith("image/")){
-  updateStatus("Please select an image.");
+  updateStatus("সঠিক ছবি নির্বাচন করুন।");
   return;
  }
 
  if(file.size>8*1024*1024){
-  updateStatus("Image must be smaller than 8 MB.");
+  updateStatus("ছবির সাইজ ৮ MB-এর কম হতে হবে।");
+  $("imageInput").value = "";
   return;
  }
 
- const reader=new FileReader();
- reader.onload=event=>{
-  const img=new Image();
-  img.onload=()=>{
-   const canvas=document.createElement("canvas");
-   const scale=Math.min(600/img.width,600/img.height,1);
-   canvas.width=Math.round(img.width*scale);
-   canvas.height=Math.round(img.height*scale);
-   const ctx=canvas.getContext("2d");
-   ctx.drawImage(img,0,0,canvas.width,canvas.height);
-   const compressed=canvas.toDataURL("image/jpeg",0.45);
+ const reader = new FileReader();
+
+ reader.onload = event=>{
+  const img = new Image();
+
+  img.onload = ()=>{
+   const canvas = document.createElement("canvas");
+
+   const scale = Math.min(
+    600/img.width,
+    600/img.height,
+    1
+   );
+
+   canvas.width = Math.round(img.width*scale);
+   canvas.height = Math.round(img.height*scale);
+
+   const ctx = canvas.getContext("2d");
+
+   ctx.drawImage(
+    img,0,0,
+    canvas.width,
+    canvas.height
+   );
+
+   const compressed = canvas.toDataURL(
+    "image/jpeg",
+    0.45
+   );
 
    if(compressed.length>1500000){
-    updateStatus("Photo is too large to send.");
+    updateStatus("ছবিটি অনেক বড়। অন্য ছবি নির্বাচন করুন।");
     return;
    }
 
-   pendingImage=compressed;
-   socket.emit("image-message",{image:compressed});
-   updateStatus("Sending photo...");
+   if(!peerId || !socket.connected){
+    updateStatus("Stranger-এর সঙ্গে সংযোগ নেই।");
+    return;
+   }
+
+   pendingImage = compressed;
+
+   updateStatus("ছবি পাঠানো হচ্ছে...");
+
+   socket.emit("image-message",{
+    image:compressed
+   });
   };
-  img.src=event.target.result;
+
+  img.onerror = ()=>{
+   updateStatus("ছবিটি খোলা যাচ্ছে না। অন্য ছবি দিন।");
+  };
+
+  img.src = event.target.result;
  };
+
  reader.readAsDataURL(file);
 });
 
 socket.on("image-sent",()=>{
  if(pendingImage){
   addImageMessage(pendingImage,"me");
-  pendingImage=null;
-  updateStatus("Photo sent.");
+  pendingImage = null;
+  updateStatus("ছবি সফলভাবে পাঠানো হয়েছে।");
  }
 });
 
 socket.on("image-message",data=>{
- const image=typeof data==="string"?data:data.image;
+ const image = typeof data==="string"
+  ? data
+  : data?.image;
+
  if(image)addImageMessage(image,"other");
 });
 
 socket.on("image-error",data=>{
- pendingImage=null;
- updateStatus(data?.message||"Photo could not be sent.");
+ pendingImage = null;
+
+ updateStatus(
+  data?.message||"ছবি পাঠানো যায়নি। আবার চেষ্টা করুন।"
+ );
 });
 
 // LEAVE CHAT
 $("leave").addEventListener("click",()=>{
  manuallyLeft = true;
- socket.emit("leave-chat");
- peerId=null;
- pendingImage=null;
+
+ clearAutoSearch();
+
+ peerId = null;
+ searching = false;
+ pendingImage = null;
+
  stopRecording();
- updateStatus("You left the chat.");
- addSystem("You left the conversation.");
+
+ $("imageInput").value = "";
+
+ socket.emit("leave-chat");
+
+ updateStatus("আপনি চ্যাট ছেড়ে দিয়েছেন।");
+ addSystem("আপনি কথোপকথন শেষ করেছেন।");
 });
 
 // REPORT & BLOCK
-
 $("report").addEventListener("click",()=>{
  if(!peerId){
   updateStatus("কেউ সংযুক্ত নেই।");
@@ -570,40 +972,54 @@ $("report").addEventListener("click",()=>{
  ];
 
  const choice = prompt(
-  "রিপোর্টের কারণ নির্বাচন করুন:\n\n" +
-  reasons.map((r,i)=>(i+1)+". "+r).join("\n") +
+  "রিপোর্টের কারণ নির্বাচন করুন:\n\n"+
+  reasons.map((r,i)=>(i+1)+". "+r).join("\n")+
   "\n\n১ থেকে ৫ পর্যন্ত সংখ্যা লিখুন:"
  );
 
- if(choice === null) return;
+ if(choice===null)return;
 
  const number = Number(choice.trim());
 
- if(!Number.isInteger(number) || number < 1 || number > 5){
+ if(
+  !Number.isInteger(number)||
+  number<1||
+  number>5
+ ){
   alert("সঠিক নম্বর নির্বাচন করুন (১-৫)।");
   return;
  }
 
  const reason = reasons[number-1];
 
- if(!confirm("আপনি কি এই কারণে রিপোর্ট ও ব্লক করতে চান?\n\nকারণ: "+reason)){
+ if(!confirm(
+  "আপনি কি এই কারণে রিপোর্ট ও ব্লক করতে চান?\n\nকারণ: "+reason
+ )){
   return;
  }
 
+ clearAutoSearch();
+
+ manuallyLeft = true;
+
  socket.emit("report-and-block",{reason});
 
- peerId=null;
- updateStatus("রিপোর্ট জমা হয়েছে।");
- addSystem("আপনি অপরিচিত ব্যক্তিকে রিপোর্ট ও ব্লক করেছেন।");
+ peerId = null;
+ searching = false;
+ pendingImage = null;
+
+ stopRecording();
+
+ updateStatus("রিপোর্ট জমা দেওয়া হচ্ছে...");
+ addSystem("আপনি ব্যবহারকারীকে রিপোর্ট ও ব্লক করেছেন।");
 });
 
-
 socket.on("report-success",()=>{
- updateStatus("Report submitted successfully.");
+ updateStatus("আপনার রিপোর্ট সফলভাবে জমা হয়েছে।");
 });
 
 // EMOJI PICKER
-const emojis=[
+const emojis = [
  "😀","😃","😄","😁","😆","😂","🤣","😊",
  "😍","🥰","😘","😉","😎","😭","😢","😡",
  "👍","👎","👏","🙏","❤️","💙","🔥","✨",
@@ -612,17 +1028,29 @@ const emojis=[
 ];
 
 emojis.forEach(emoji=>{
- const btn=document.createElement("button");
- btn.type="button";
- btn.textContent=emoji;
+ const btn = document.createElement("button");
+
+ btn.type = "button";
+ btn.textContent = emoji;
+
  btn.addEventListener("click",()=>{
-  const input=$("message");
-  const start=input.selectionStart??input.value.length;
-  const end=input.selectionEnd??input.value.length;
-  input.value=input.value.slice(0,start)+emoji+input.value.slice(end);
+  const input = $("message");
+
+  const start = input.selectionStart??input.value.length;
+  const end = input.selectionEnd??input.value.length;
+
+  input.value =
+   input.value.slice(0,start)+
+   emoji+
+   input.value.slice(end);
+
   input.focus();
-  input.setSelectionRange(start+emoji.length,start+emoji.length);
+
+  const position = start+emoji.length;
+
+  input.setSelectionRange(position,position);
  });
+
  $("emojiPanel").appendChild(btn);
 });
 
@@ -631,14 +1059,33 @@ $("emojiBtn").addEventListener("click",()=>{
 });
 
 document.addEventListener("click",e=>{
- if(!e.target.closest("#emojiPanel")&&!e.target.closest("#emojiBtn")){
+ if(
+  !e.target.closest("#emojiPanel") &&
+  !e.target.closest("#emojiBtn")
+ ){
   $("emojiPanel").classList.add("hidden");
  }
 });
 
+// সংযোগ বিচ্ছিন্ন হলে
 socket.on("disconnect",()=>{
- peerId=null;
- updateStatus("Connection lost. Please refresh the page.");
+ peerId = null;
+ searching = false;
+ pendingImage = null;
+
+ clearAutoSearch();
+ stopRecording();
+
+ updateStatus(
+  "সার্ভারের সঙ্গে সংযোগ বিচ্ছিন্ন হয়েছে। পুনরায় সংযোগের চেষ্টা চলছে..."
+ );
+});
+
+// সার্ভার থেকে সংযোগজনিত সমস্যা
+socket.on("connect_error",()=>{
+ updateStatus(
+  "সার্ভারে সংযোগ করা যাচ্ছে না। কিছুক্ষণ পর আবার চেষ্টা করুন।"
+ );
 });
 </script>
 </body>
