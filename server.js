@@ -157,6 +157,24 @@ async function initDatabase() {
       [title, description]
     );
   }
+  await pool.query(`
+  CREATE TABLE IF NOT EXISTS website_settings (
+    setting_key TEXT PRIMARY KEY,
+    setting_value TEXT NOT NULL DEFAULT '',
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_by TEXT
+  )
+`);
+
+await pool.query(`
+  INSERT INTO website_settings (setting_key, setting_value)
+  VALUES
+    ('siteName', 'GhostTalK BD'),
+    ('subtitle', 'অপরিচিত মানুষের সঙ্গে নতুন বন্ধুত্ব'),
+    ('welcomeText', 'GhostTalK BD-তে স্বাগতম'),
+    ('maintenanceMode', 'false')
+  ON CONFLICT (setting_key) DO NOTHING
+`);
 
   console.log("PostgreSQL Database Ready");
 }
