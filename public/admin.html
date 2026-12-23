@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1020">
-<title>GhostTalK BD | Admin Panel</title>
+<title>GhostTalK BD | Advanced Admin</title>
 
 <style>
 *{box-sizing:border-box}
@@ -17,14 +17,12 @@ body{
  font-family:Arial,sans-serif;
 }
 
-button,input{
- font:inherit;
-}
+button,input,select,textarea{font:inherit}
 
 main{
- max-width:1100px;
+ max-width:1150px;
  margin:auto;
- padding:18px;
+ padding:16px;
 }
 
 header{
@@ -33,46 +31,37 @@ header{
  justify-content:space-between;
  flex-wrap:wrap;
  gap:12px;
- padding:15px 0;
+ padding:12px 0 20px;
 }
 
-.logo{
- display:flex;
- align-items:center;
- gap:12px;
-}
+.logo{display:flex;align-items:center;gap:12px}
 
 .logo-icon{
- width:45px;
- height:45px;
+ width:46px;height:46px;
  border-radius:14px;
  background:linear-gradient(135deg,#6478ff,#9b5cff);
- display:grid;
- place-items:center;
- font-size:22px;
- font-weight:bold;
+ display:grid;place-items:center;
+ font-size:24px;font-weight:bold;
 }
 
 h1{font-size:21px;margin:0}
-h2{font-size:19px;margin:0 0 16px}
-h3{font-size:16px;margin:0 0 14px}
+h2{font-size:18px;margin:0 0 14px}
+h3{font-size:15px;margin:0 0 12px}
 
-small,.muted{
- color:#9eabc9;
-}
+small,.muted{color:#9eabc9}
 
 .card{
  background:#151f36;
  border:1px solid #2c3957;
  border-radius:16px;
- padding:18px;
- margin:16px 0;
+ padding:17px;
+ margin:14px 0;
 }
 
-input{
+input,select,textarea{
  width:100%;
- padding:14px;
- margin:8px 0;
+ padding:13px;
+ margin:7px 0;
  background:#0b1428;
  color:white;
  border:1px solid #39496c;
@@ -80,54 +69,56 @@ input{
  outline:none;
 }
 
-input:focus{
- border-color:#8191ff;
-}
+textarea{min-height:90px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:#8191ff}
 
 button{
- border:0;
- border-radius:9px;
- padding:11px 15px;
- color:white;
- background:#6578ff;
- font-weight:bold;
- cursor:pointer;
- margin:4px 3px 4px 0;
+ border:0;border-radius:9px;
+ padding:11px 14px;
+ color:white;background:#6578ff;
+ font-weight:bold;cursor:pointer;
+ margin:3px;
 }
 
-button:disabled{
- opacity:.5;
- cursor:not-allowed;
-}
+button:disabled{opacity:.5;cursor:not-allowed}
 
 .red{background:#bd405b}
 .green{background:#188c69}
 .gray{background:#394763}
 .orange{background:#bd7935}
+.purple{background:#7954b8}
 
 .grid{
  display:grid;
  grid-template-columns:repeat(4,1fr);
- gap:12px;
+ gap:11px;
 }
 
 .stat{
  background:#0d172b;
  border:1px solid #293955;
  border-radius:13px;
- padding:16px;
+ padding:15px;
+ min-width:0;
 }
 
-.stat span{
- color:#aab8d5;
- font-size:13px;
+.stat span{color:#aab8d5;font-size:13px}
+.stat strong{display:block;font-size:26px;margin-top:9px}
+
+.badge{
+ display:inline-block;
+ padding:5px 9px;
+ border-radius:20px;
+ background:#253b60;
+ color:#c9d7ff;
+ font-size:12px;
 }
 
-.stat strong{
- display:block;
- font-size:27px;
- margin-top:9px;
-}
+.green-text{color:#54d9a8}
+.red-text{color:#ff8298}
+.orange-text{color:#ffc078}
+
+.hidden{display:none!important}
 
 .item{
  padding:14px 0;
@@ -139,8 +130,9 @@ button:disabled{
 
 .item-info{
  color:#dce4fa;
- line-height:1.8;
  font-size:14px;
+ line-height:1.8;
+ overflow-wrap:anywhere;
 }
 
 .actions{
@@ -148,26 +140,6 @@ button:disabled{
  display:flex;
  flex-wrap:wrap;
  gap:5px;
-}
-
-.badge{
- display:inline-block;
- padding:4px 9px;
- border-radius:20px;
- background:#253b60;
- color:#c9d7ff;
- font-size:12px;
-}
-
-.green-text{color:#54d9a8}
-.red-text{color:#ff8298}
-
-.hidden{display:none!important}
-
-.message{
- color:#ff9baa;
- font-size:14px;
- margin-top:10px;
 }
 
 .empty{
@@ -185,6 +157,34 @@ button:disabled{
  margin-bottom:12px;
 }
 
+.nav{
+ display:flex;
+ gap:7px;
+ overflow-x:auto;
+ padding:8px 0 12px;
+ scrollbar-width:thin;
+}
+
+.nav button{
+ white-space:nowrap;
+ background:#1c2943;
+ border:1px solid #344464;
+}
+
+.nav button.active{background:#6578ff;border-color:#6578ff}
+
+.panel{display:none}
+.panel.active{display:block}
+
+.message{
+ padding:10px;
+ border-radius:9px;
+ margin:10px 0;
+ background:#202e49;
+ color:#dce4fa;
+ font-size:14px;
+}
+
 footer{
  text-align:center;
  color:#7f8ca8;
@@ -192,16 +192,15 @@ footer{
  padding:25px 0;
 }
 
+hr{border:0;border-top:1px solid #2d3953;margin:16px 0}
+
 @media(max-width:700px){
- main{padding:12px}
+ main{padding:11px}
  .grid{grid-template-columns:repeat(2,1fr)}
+ .card{padding:13px}
  .stat strong{font-size:23px}
- .card{padding:14px}
 }
 
-@media(max-width:360px){
- .grid{grid-template-columns:1fr 1fr}
-}
 </style>
 </head>
 
@@ -210,13 +209,13 @@ footer{
 
 <header>
  <div class="logo">
-  <div class="logo-icon">G</div>
+  <div class="logo-icon">👻</div>
   <div>
    <h1>GhostTalK BD</h1>
-   <small>অ্যাডমিন কন্ট্রোল প্যানেল</small>
+   <small>অ্যাডভান্সড অ্যাডমিন কন্ট্রোল</small>
   </div>
  </div>
- <span class="badge">ADMIN CONTROL</span>
+ <span class="badge">ADVANCED ADMIN</span>
 </header>
 
 <!-- LOGIN -->
@@ -225,25 +224,17 @@ footer{
  <p class="muted">শুধুমাত্র অনুমোদিত অ্যাডমিন প্রবেশ করতে পারবেন।</p>
 
  <form id="loginForm">
-  <input
-   id="username"
-   placeholder="অ্যাডমিন ইউজারনেম"
-   autocomplete="username"
-   required
-  >
+  <input id="username" placeholder="অ্যাডমিন ইউজারনেম"
+   autocomplete="username" required>
 
-  <input
-   id="password"
-   type="password"
+  <input id="password" type="password"
    placeholder="অ্যাডমিন পাসওয়ার্ড"
-   autocomplete="current-password"
-   required
-  >
+   autocomplete="current-password" required>
 
   <button id="loginButton" type="submit">লগইন করুন</button>
  </form>
 
- <div id="loginMessage" class="message"></div>
+ <div id="loginMessage" class="message hidden"></div>
 </section>
 
 <!-- DASHBOARD -->
@@ -252,10 +243,9 @@ footer{
  <div class="card">
   <div class="section-head">
    <div>
-    <h2>ড্যাশবোর্ড</h2>
-    <small>GhostTalK BD-এর বর্তমান অবস্থা</small>
+    <h2>অ্যাডমিন ড্যাশবোর্ড</h2>
+    <small>GhostTalK BD নিরাপত্তা নিয়ন্ত্রণ</small>
    </div>
-
    <div>
     <button class="gray" onclick="loadDashboard()">রিফ্রেশ</button>
     <button class="red" onclick="logout()">লগআউট</button>
@@ -267,77 +257,203 @@ footer{
     <span>অনলাইনে</span>
     <strong id="online">০</strong>
    </div>
-
    <div class="stat">
     <span>অপেক্ষায়</span>
     <strong id="waiting">০</strong>
    </div>
-
    <div class="stat">
-    <span>মোট রিপোর্ট</span>
+    <span>Pending Reports</span>
     <strong id="reportCount">০</strong>
    </div>
-
    <div class="stat">
     <span>অ্যাডমিন ব্লক</span>
     <strong id="blocked">০</strong>
    </div>
+   <div class="stat">
+    <span>সক্রিয় ব্যান</span>
+    <strong id="banned">০</strong>
+   </div>
   </div>
 
   <p id="lastUpdated" class="muted"></p>
+  <div id="globalMessage" class="message hidden"></div>
  </div>
 
- <!-- ONLINE USERS -->
- <div class="card">
-  <div class="section-head">
-   <h2>অনলাইন ইউজার</h2>
-   <span class="badge">LIVE DATA</span>
-  </div>
-  <div id="users">
-   <div class="empty">লোড হচ্ছে...</div>
-  </div>
+ <!-- NAVIGATION -->
+ <div class="nav">
+  <button class="active" data-panel="overview">ড্যাশবোর্ড</button>
+  <button data-panel="usersPanel">অনলাইন ইউজার</button>
+  <button data-panel="reportsPanel">রিপোর্ট</button>
+  <button data-panel="blocksPanel">ব্লক লিস্ট</button>
+  <button data-panel="bansPanel">ব্যান ম্যানেজমেন্ট</button>
+  <button data-panel="logsPanel">অ্যাডমিন লগ</button>
+  <button data-panel="rulesPanel">সেফটি রুলস</button>
  </div>
+
+ <!-- OVERVIEW -->
+ <section id="overview" class="panel active">
+  <div class="card">
+   <h2>সিস্টেম স্ট্যাটাস</h2>
+   <div class="item-info">
+    <p><span class="green-text">●</span> Admin Dashboard Connected</p>
+    <p><span class="green-text">●</span> PostgreSQL API</p>
+    <p><span class="green-text">●</span> Report Management</p>
+    <p><span class="green-text">●</span> Ban & Block Management</p>
+   </div>
+  </div>
+
+  <div class="card">
+   <div class="section-head">
+    <h2>সাম্প্রতিক অ্যাডমিন কার্যক্রম</h2>
+    <button class="gray" onclick="loadLogs()">দেখুন</button>
+   </div>
+   <div id="recentLogs">
+    <div class="empty">লোড হচ্ছে...</div>
+   </div>
+  </div>
+ </section>
+
+ <!-- USERS -->
+ <section id="usersPanel" class="panel">
+  <div class="card">
+   <div class="section-head">
+    <h2>অনলাইন ইউজার</h2>
+    <span class="badge">LIVE DATA</span>
+   </div>
+   <div id="users">
+    <div class="empty">লোড হচ্ছে...</div>
+   </div>
+  </div>
+ </section>
 
  <!-- REPORTS -->
- <div class="card">
-  <div class="section-head">
-   <h2>রিপোর্ট ম্যানেজমেন্ট</h2>
-   <span class="badge">অভিযোগ তালিকা</span>
+ <section id="reportsPanel" class="panel">
+  <div class="card">
+   <div class="section-head">
+    <h2>রিপোর্ট ম্যানেজমেন্ট</h2>
+    <button class="gray" onclick="loadReports()">রিফ্রেশ</button>
+   </div>
+   <div id="reports">
+    <div class="empty">লোড হচ্ছে...</div>
+   </div>
   </div>
-  <div id="reports">
-   <div class="empty">লোড হচ্ছে...</div>
-  </div>
- </div>
+ </section>
 
- <!-- BLOCKED USERS -->
- <div class="card">
-  <div class="section-head">
-   <h2>ব্লক করা ইউজার</h2>
-   <span class="badge">BLOCK LIST</span>
+ <!-- BLOCKS -->
+ <section id="blocksPanel" class="panel">
+  <div class="card">
+   <h2>অ্যাডমিন ব্লক লিস্ট</h2>
+   <div id="blockedUsers">
+    <div class="empty">লোড হচ্ছে...</div>
+   </div>
   </div>
-  <div id="blockedUsers">
-   <div class="empty">লোড হচ্ছে...</div>
+ </section>
+
+ <!-- BANS -->
+ <section id="bansPanel" class="panel">
+
+  <div class="card">
+   <h2>নতুন ইউজার ব্যান</h2>
+
+   <form id="banForm">
+    <label>Device ID</label>
+    <input id="banDevice" placeholder="ইউজারের Device ID" required>
+
+    <label>ব্যানের ধরন</label>
+    <select id="banType">
+     <option value="temporary">Temporary Ban</option>
+     <option value="permanent">Permanent Ban</option>
+    </select>
+
+    <div id="banHoursBox">
+     <label>কত ঘণ্টার জন্য?</label>
+     <input id="banHours" type="number" min="1" max="720" value="24">
+    </div>
+
+    <label>ব্যানের কারণ</label>
+    <textarea id="banReason" placeholder="ব্যান করার কারণ লিখুন" required></textarea>
+
+    <button class="red" type="submit">ব্যান করুন</button>
+   </form>
   </div>
- </div>
+
+  <div class="card">
+   <div class="section-head">
+    <h2>সক্রিয় ব্যান তালিকা</h2>
+    <button class="gray" onclick="loadBans()">রিফ্রেশ</button>
+   </div>
+   <div id="bans">
+    <div class="empty">লোড হচ্ছে...</div>
+   </div>
+  </div>
+
+ </section>
+
+ <!-- LOGS -->
+ <section id="logsPanel" class="panel">
+  <div class="card">
+   <div class="section-head">
+    <h2>অ্যাডমিন Activity Logs</h2>
+    <button class="gray" onclick="loadLogs()">রিফ্রেশ</button>
+   </div>
+   <div id="logs">
+    <div class="empty">লোড হচ্ছে...</div>
+   </div>
+  </div>
+ </section>
+
+ <!-- SAFETY RULES -->
+ <section id="rulesPanel" class="panel">
+
+  <div class="card">
+   <h2>নতুন নিরাপত্তা নীতিমালা</h2>
+
+   <form id="ruleForm">
+    <input id="ruleTitle" placeholder="নীতিমালার শিরোনাম" required>
+    <textarea id="ruleDescription" placeholder="নীতিমালার বিস্তারিত লিখুন" required></textarea>
+    <button class="green" type="submit">নীতিমালা যোগ করুন</button>
+   </form>
+  </div>
+
+  <div class="card">
+   <div class="section-head">
+    <h2>বর্তমান নিরাপত্তা নীতিমালা</h2>
+    <button class="gray" onclick="loadRules()">রিফ্রেশ</button>
+   </div>
+   <div id="rules">
+    <div class="empty">লোড হচ্ছে...</div>
+   </div>
+  </div>
+
+ </section>
 
 </section>
 
 <footer>
- GhostTalK BD Admin Panel<br>
+ GhostTalK BD © 2026<br>
  নিরাপদ থাকুন, সুন্দরভাবে চ্যাট করুন।
 </footer>
 
 </main>
 
 <script>
+"use strict";
+
 const $ = id => document.getElementById(id);
 
-async function api(url,options={}){
+let refreshTimer = null;
+let loading = false;
+let dashboardData = null;
+
+async function api(url, options={}){
 
  const response = await fetch(url,{
   credentials:"same-origin",
-  headers:{"Content-Type":"application/json"},
-  ...options
+  ...options,
+  headers:{
+   "Content-Type":"application/json",
+   ...(options.headers || {})
+  }
  });
 
  let data={};
@@ -353,19 +469,56 @@ async function api(url,options={}){
  return data;
 }
 
+function showMessage(id,message){
+ const box=$(id);
+ box.textContent=message;
+ box.classList.remove("hidden");
+}
+
+function hideMessage(id){
+ $(id).classList.add("hidden");
+}
+
+function element(tag,text,className){
+ const el=document.createElement(tag);
+ if(text!==undefined)el.textContent=String(text);
+ if(className)el.className=className;
+ return el;
+}
+
+function formatDate(value){
+ if(!value)return "অজানা";
+ const date=new Date(value);
+ if(Number.isNaN(date.getTime()))return "অজানা";
+ return date.toLocaleString("bn-BD");
+}
+
+function empty(box,message){
+ box.innerHTML="";
+ box.appendChild(element("div",message,"empty"));
+}
+
+// NAVIGATION
+document.querySelectorAll(".nav button").forEach(button=>{
+ button.addEventListener("click",()=>{
+  document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+
+  button.classList.add("active");
+  $(button.dataset.panel).classList.add("active");
+ });
+});
+
 // LOGIN
 $("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();
 
  const button=$("loginButton");
- const message=$("loginMessage");
-
  button.disabled=true;
  button.textContent="যাচাই হচ্ছে...";
- message.textContent="";
+ hideMessage("loginMessage");
 
  try{
-
   await api("/api/admin/login",{
    method:"POST",
    body:JSON.stringify({
@@ -379,257 +532,523 @@ $("loginForm").addEventListener("submit",async e=>{
   $("dashboard").classList.remove("hidden");
 
   await loadDashboard();
+  startAutoRefresh();
 
  }catch(error){
-
-  message.textContent=error.message;
-
+  showMessage("loginMessage",error.message);
  }finally{
-
   button.disabled=false;
   button.textContent="লগইন করুন";
  }
 });
 
-// DASHBOARD
-async function loadDashboard(){
-
+// SESSION CHECK
+async function checkSession(){
  try{
-
   const d=await api("/api/admin/dashboard");
 
-  $("online").textContent=d.online ?? 0;
-  $("waiting").textContent=d.waiting ?? 0;
-  $("reportCount").textContent=d.reports?.length ?? 0;
-  $("blocked").textContent=d.blocked ?? 0;
+  $("login").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
 
-  $("lastUpdated").textContent=
-   "সর্বশেষ আপডেট: "+new Date().toLocaleTimeString("bn-BD");
-
-  renderUsers(d.users || []);
-  renderReports(d.reports || []);
-  renderBlocked(d.blockedUsers || []);
+  updateDashboard(d);
+  await loadSecondary();
+  startAutoRefresh();
 
  }catch(error){
-
-  if(error.message.includes("অনুমতি") ||
-     error.message.includes("লগইন")){
-
-   $("dashboard").classList.add("hidden");
-   $("login").classList.remove("hidden");
-   $("loginMessage").textContent=error.message;
-
-  }else{
-
-   alert(error.message);
-  }
+  $("dashboard").classList.add("hidden");
+  $("login").classList.remove("hidden");
  }
 }
 
-// ONLINE USERS
-function renderUsers(users){
+// DASHBOARD
+async function loadDashboard(){
+ if(loading)return;
+ loading=true;
 
+ try{
+  const d=await api("/api/admin/dashboard");
+  updateDashboard(d);
+  hideMessage("globalMessage");
+
+ }catch(error){
+  handleError(error);
+ }finally{
+  loading=false;
+ }
+}
+
+function updateDashboard(d){
+ dashboardData=d;
+
+ const reports=d.reports || [];
+ const pending=reports.filter(r=>r.status==="pending");
+
+ $("online").textContent=d.online ?? 0;
+ $("waiting").textContent=d.waiting ?? 0;
+ $("reportCount").textContent=pending.length;
+ $("blocked").textContent=d.blocked ?? 0;
+ $("banned").textContent=d.banned ?? 0;
+
+ $("lastUpdated").textContent=
+  "সর্বশেষ আপডেট: "+new Date().toLocaleTimeString("bn-BD");
+
+ renderUsers(d.users || []);
+ renderReports(reports);
+ renderBlocked(d.blockedUsers || []);
+
+ if($("overview").classList.contains("active")){
+  renderLogs(d.logs || [],$("recentLogs"));
+ }
+}
+
+function handleError(error){
+ if(error.message.includes("অনুমতি") ||
+    error.message.includes("লগইন")){
+
+  stopAutoRefresh();
+  $("dashboard").classList.add("hidden");
+  $("login").classList.remove("hidden");
+  showMessage("loginMessage",error.message);
+
+ }else{
+  showMessage("globalMessage",error.message);
+ }
+}
+
+// LOAD SECONDARY DATA
+async function loadSecondary(){
+ await Promise.allSettled([
+  loadReports(),
+  loadBans(),
+  loadLogs(),
+  loadRules()
+ ]);
+}
+
+// AUTO REFRESH
+function startAutoRefresh(){
+ stopAutoRefresh();
+
+ refreshTimer=setInterval(async()=>{
+  await loadDashboard();
+ },15000);
+}
+
+function stopAutoRefresh(){
+ if(refreshTimer){
+  clearInterval(refreshTimer);
+  refreshTimer=null;
+ }
+}
+
+// USERS
+function renderUsers(list){
  const box=$("users");
  box.innerHTML="";
 
- if(!users.length){
-  box.innerHTML='<div class="empty">এখন কোনো ইউজার অনলাইনে নেই।</div>';
+ if(!list.length){
+  empty(box,"এখন কোনো ইউজার অনলাইনে নেই।");
   return;
  }
 
- users.forEach(u=>{
+ list.forEach(u=>{
+  const div=element("div",undefined,"item");
+  const info=element("div",undefined,"item-info");
 
-  const div=document.createElement("div");
-  div.className="item";
+  const status=u.connected?"চ্যাটে যুক্ত":
+   u.waiting?"অপেক্ষায়":"অনলাইনে";
 
-  const info=document.createElement("div");
-  info.className="item-info";
+  info.appendChild(element("div","স্ট্যাটাস: "+status));
+  info.appendChild(element("div","Device ID: "+u.deviceId));
 
-  const status=u.connected
-   ? "চ্যাটে যুক্ত"
-   : u.waiting
-   ? "অপেক্ষায়"
-   : "অনলাইনে";
+  const actions=element("div",undefined,"actions");
 
-  info.textContent=status+" | Device: "+u.deviceId;
+  const block=element("button","ব্লক করুন","red");
+  block.onclick=()=>blockUser(u.deviceId);
 
-  const btn=document.createElement("button");
-  btn.className="red";
-  btn.textContent="ব্লক করুন";
+  const ban=element("button","ব্যান করুন","orange");
+  ban.onclick=()=>{
+   $("banDevice").value=u.deviceId;
+   openPanel("bansPanel");
+  };
 
-  btn.onclick=()=>blockUser(u.deviceId);
-
-  const actions=document.createElement("div");
-  actions.className="actions";
-  actions.appendChild(btn);
-
+  actions.append(block,ban);
   div.append(info,actions);
   box.appendChild(div);
+ });
+}
+
+// OPEN PANEL
+function openPanel(id){
+ document.querySelectorAll(".nav button").forEach(b=>{
+  b.classList.toggle("active",b.dataset.panel===id);
+ });
+
+ document.querySelectorAll(".panel").forEach(p=>{
+  p.classList.toggle("active",p.id===id);
  });
 }
 
 // REPORTS
-function renderReports(reports){
+async function loadReports(){
+ try{
+  const d=await api("/api/admin/reports");
+  renderReports(d.reports || []);
+ }catch(error){
+  if(error.message.includes("অনুমতি"))handleError(error);
+ }
+}
 
+function renderReports(list){
  const box=$("reports");
  box.innerHTML="";
 
- if(!reports.length){
-  box.innerHTML='<div class="empty">কোনো নতুন রিপোর্ট নেই।</div>';
+ if(!list.length){
+  empty(box,"কোনো রিপোর্ট পাওয়া যায়নি।");
   return;
  }
 
- reports.forEach(r=>{
+ list.forEach(r=>{
+  const div=element("div",undefined,"item");
+  const info=element("div",undefined,"item-info");
 
-  const div=document.createElement("div");
-  div.className="item";
+  const status=r.status==="pending"?"অপেক্ষমাণ":"সমাধান হয়েছে";
+  const statusClass=r.status==="pending"?"orange-text":"green-text";
 
-  const info=document.createElement("div");
-  info.className="item-info";
+  info.appendChild(element("div","রিপোর্ট ID: "+r.id));
+  info.appendChild(element("div","কারণ: "+r.reason));
+  info.appendChild(element("div","রিপোর্টকারী: "+r.reporter));
+  info.appendChild(element("div","অভিযুক্ত: "+r.reported));
 
-  const reason=document.createElement("div");
-  reason.textContent="অভিযোগ: "+(r.reason || "উল্লেখ নেই");
+  if(r.details){
+   info.appendChild(element("div","বিস্তারিত: "+r.details));
+  }
 
-  const reporter=document.createElement("div");
-  reporter.textContent="রিপোর্টকারী: "+r.reporter;
+  info.appendChild(element("div","সময়: "+formatDate(r.created_at)));
+  info.appendChild(element("div", "অবস্থা: "+status,statusClass));
 
-  const reported=document.createElement("div");
-  reported.textContent="অভিযুক্ত: "+r.reported;
+  if(r.resolution){
+   info.appendChild(element("div","সিদ্ধান্ত: "+r.resolution));
+  }
 
-  const time=document.createElement("small");
-  time.textContent="সময়: "+
-   (r.time ? new Date(r.time).toLocaleString("bn-BD") : "অজানা");
+  const actions=element("div",undefined,"actions");
 
-  info.append(reason,reporter,reported,time);
+  if(r.status==="pending"){
+   const block=element("button","অভিযুক্তকে ব্লক","red");
+   block.onclick=()=>blockUser(r.reported);
 
-  const actions=document.createElement("div");
-  actions.className="actions";
+   const ban=element("button","অভিযুক্তকে ব্যান","orange");
+   ban.onclick=()=>{
+    $("banDevice").value=r.reported;
+    openPanel("bansPanel");
+   };
 
-  const block=document.createElement("button");
-  block.className="red";
-  block.textContent="অভিযুক্তকে ব্লক";
-  block.onclick=()=>blockUser(r.reported);
+   const resolve=element("button","সমাধান করুন","green");
+   resolve.onclick=()=>dismissReport(r.id);
 
-  const dismiss=document.createElement("button");
-  dismiss.className="green";
-  dismiss.textContent="রিপোর্ট সমাধান";
-  dismiss.onclick=()=>dismissReport(r.id);
+   actions.append(block,ban,resolve);
+  }
 
-  actions.append(block,dismiss);
   div.append(info,actions);
   box.appendChild(div);
  });
 }
 
-// BLOCK USER
+// BLOCK
 async function blockUser(deviceId){
-
  if(!deviceId)return;
 
- if(!confirm("এই ইউজারকে ব্লক করতে চাও?"))return;
+ const reason=prompt("ব্লক করার কারণ লিখুন:","নিয়ম ভঙ্গ");
+ if(reason===null)return;
 
  try{
-
   await api("/api/admin/block",{
    method:"POST",
-   body:JSON.stringify({deviceId})
+   body:JSON.stringify({deviceId,reason})
   });
 
   alert("ইউজার ব্লক করা হয়েছে।");
   await loadDashboard();
 
  }catch(error){
-
   alert(error.message);
  }
 }
 
-// UNBLOCK USER LIST
+// BLOCK LIST
 function renderBlocked(list){
-
  const box=$("blockedUsers");
  box.innerHTML="";
 
  if(!list.length){
-  box.innerHTML='<div class="empty">কোনো ইউজার ব্লক করা নেই।</div>';
+  empty(box,"কোনো ইউজার ব্লক করা নেই।");
   return;
  }
 
  list.forEach(deviceId=>{
+  const div=element("div",undefined,"item");
+  const info=element("div","Device ID: "+deviceId,"item-info");
+  const button=element("button","আনব্লক করুন","green");
 
-  const div=document.createElement("div");
-  div.className="item";
+  button.onclick=()=>unblockUser(deviceId);
 
-  const info=document.createElement("div");
-  info.className="item-info";
-  info.textContent="Device ID: "+deviceId;
-
-  const btn=document.createElement("button");
-  btn.className="green";
-  btn.textContent="আনব্লক করুন";
-
-  btn.onclick=()=>unblockUser(deviceId);
-
-  const actions=document.createElement("div");
-  actions.className="actions";
-  actions.appendChild(btn);
+  const actions=element("div",undefined,"actions");
+  actions.appendChild(button);
 
   div.append(info,actions);
   box.appendChild(div);
  });
 }
 
-// UNBLOCK USER
 async function unblockUser(deviceId){
-
  if(!confirm("এই ইউজারকে আনব্লক করতে চাও?"))return;
 
  try{
-
   await api("/api/admin/unblock",{
    method:"POST",
    body:JSON.stringify({deviceId})
   });
 
-  alert("ইউজার আনব্লক করা হয়েছে।");
+  alert("আনব্লক সফল হয়েছে।");
   await loadDashboard();
 
  }catch(error){
-
   alert(error.message);
  }
 }
 
-// DISMISS REPORT
+// REPORT RESOLVE
 async function dismissReport(reportId){
-
- if(!reportId){
-  alert("রিপোর্ট ID পাওয়া যায়নি।");
-  return;
- }
-
- if(!confirm("এই রিপোর্টটি সমাধান হিসেবে মুছে ফেলতে চাও?"))return;
+ if(!confirm("এই রিপোর্টটি সমাধান হিসেবে চিহ্নিত করতে চাও?"))return;
 
  try{
-
   await api("/api/admin/report-dismiss",{
    method:"POST",
    body:JSON.stringify({reportId})
   });
 
-  alert("রিপোর্ট সমাধান করা হয়েছে।");
+  alert("রিপোর্ট সমাধান হয়েছে।");
+  await loadReports();
   await loadDashboard();
 
  }catch(error){
-
   alert(error.message);
  }
 }
 
+// BAN TYPE
+$("banType").addEventListener("change",()=>{
+ $("banHoursBox").classList.toggle(
+  "hidden",
+  $("banType").value==="permanent"
+ );
+});
+
+// BAN FORM
+$("banForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+
+ const deviceId=$("banDevice").value.trim();
+ const banType=$("banType").value;
+ const reason=$("banReason").value.trim();
+ const hours=Number($("banHours").value);
+
+ if(!deviceId || !reason){
+  alert("Device ID এবং কারণ লিখুন।");
+  return;
+ }
+
+ if(banType==="temporary" &&
+    (!Number.isInteger(hours)||hours<1||hours>720)){
+  alert("১ থেকে ৭২০ ঘণ্টা নির্বাচন করুন।");
+  return;
+ }
+
+ if(!confirm(
+  banType==="permanent"
+   ?"এই ইউজারকে স্থায়ীভাবে ব্যান করতে চাও?"
+   ?""
+   :""
+  : "এই ইউজারকে সাময়িকভাবে ব্যান করতে চাও?"
+ ))return;
+
+ try{
+  await api("/api/admin/ban",{
+   method:"POST",
+   body:JSON.stringify({
+    deviceId,
+    banType,
+    reason,
+    hours
+   })
+  });
+
+  alert("ব্যান সফল হয়েছে।");
+  $("banForm").reset();
+  $("banHoursBox").classList.remove("hidden");
+
+  await loadBans();
+  await loadDashboard();
+
+ }catch(error){
+  alert(error.message);
+ }
+});
+
+// BAN LIST
+async function loadBans(){
+ try{
+  const d=await api("/api/admin/bans");
+  renderBans(d.bans || []);
+ }catch(error){
+  if(error.message.includes("অনুমতি"))handleError(error);
+ }
+}
+
+function renderBans(list){
+ const box=$("bans");
+ box.innerHTML="";
+
+ if(!list.length){
+  empty(box,"কোনো সক্রিয় ব্যান নেই।");
+  return;
+ }
+
+ list.forEach(b=>{
+  const div=element("div",undefined,"item");
+  const info=element("div",undefined,"item-info");
+
+  info.appendChild(element("div","Device ID: "+b.device_id));
+  info.appendChild(element("div","ধরন: "+(b.ban_type==="permanent"?"স্থায়ী":"সাময়িক")));
+  info.appendChild(element("div","কারণ: "+b.reason));
+  info.appendChild(element("div","সময়: "+formatDate(b.created_at)));
+  info.appendChild(element("div","মেয়াদ শেষ: "+(b.expires_at?formatDate(b.expires_at):"স্থায়ী")));
+
+  const button=element("button","Unban করুন","green");
+  button.onclick=()=>unbanUser(b.device_id);
+
+  const actions=element("div",undefined,"actions");
+  actions.appendChild(button);
+
+  div.append(info,actions);
+  box.appendChild(div);
+ });
+}
+
+// UNBAN
+async function unbanUser(deviceId){
+ if(!confirm("এই ইউজারের ব্যান তুলে দিতে চাও?"))return;
+
+ try{
+  await api("/api/admin/unban",{
+   method:"POST",
+   body:JSON.stringify({deviceId})
+  });
+
+  alert("Unban সফল হয়েছে।");
+  await loadBans();
+  await loadDashboard();
+
+ }catch(error){
+  alert(error.message);
+ }
+}
+
+// LOGS
+async function loadLogs(){
+ try{
+  const d=await api("/api/admin/logs");
+  renderLogs(d.logs || [],$("logs"));
+  renderLogs(d.logs || [],$("recentLogs"));
+ }catch(error){
+  if(error.message.includes("অনুমতি"))handleError(error);
+ }
+}
+
+function renderLogs(list,box){
+ box.innerHTML="";
+
+ if(!list.length){
+  empty(box,"কোনো Admin Activity নেই।");
+  return;
+ }
+
+ list.forEach(log=>{
+  const div=element("div",undefined,"item");
+  const info=element("div",undefined,"item-info");
+
+  info.appendChild(element("div","Action: "+log.action));
+  info.appendChild(element("div","Target: "+(log.target_id || "N/A")));
+  info.appendChild(element("div","Details: "+(log.details || "")));
+  info.appendChild(element("div","Admin: "+log.admin_id));
+  info.appendChild(element("small","সময়: "+formatDate(log.created_at)));
+
+  div.appendChild(info);
+  box.appendChild(div);
+ });
+}
+
+// SAFETY RULES
+async function loadRules(){
+ try{
+  const d=await api("/api/admin/safety-rules");
+  renderRules(d.rules || []);
+ }catch(error){
+  if(error.message.includes("অনুমতি"))handleError(error);
+ }
+}
+
+function renderRules(list){
+ const box=$("rules");
+ box.innerHTML="";
+
+ if(!list.length){
+  empty(box,"কোনো নীতিমালা পাওয়া যায়নি।");
+  return;
+ }
+
+ list.forEach(rule=>{
+  const div=element("div",undefined,"item");
+  const info=element("div",undefined,"item-info");
+
+  info.appendChild(element("strong",rule.title));
+  info.appendChild(element("div",rule.description));
+  info.appendChild(element("small","Rule ID: "+rule.id));
+
+  div.appendChild(info);
+  box.appendChild(div);
+ });
+}
+
+// ADD SAFETY RULE
+$("ruleForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+
+ const title=$("ruleTitle").value.trim();
+ const description=$("ruleDescription").value.trim();
+
+ if(!title||!description)return;
+
+ try{
+  await api("/api/admin/safety-rules",{
+   method:"POST",
+   body:JSON.stringify({title,description})
+  });
+
+  alert("নিরাপত্তা নীতিমালা যোগ হয়েছে।");
+  $("ruleForm").reset();
+  await loadRules();
+
+ }catch(error){
+  alert(error.message);
+ }
+});
+
 // LOGOUT
 async function logout(){
-
  if(!confirm("অ্যাডমিন প্যানেল থেকে লগআউট করতে চাও?"))return;
+
+ stopAutoRefresh();
 
  try{
   await api("/api/admin/logout",{method:"POST"});
@@ -639,28 +1058,13 @@ async function logout(){
 
  $("dashboard").classList.add("hidden");
  $("login").classList.remove("hidden");
- $("loginMessage").textContent="সফলভাবে লগআউট হয়েছে।";
+ $("password").value="";
+ showMessage("loginMessage","সফলভাবে লগআউট হয়েছে।");
 }
 
-// EXISTING SESSION CHECK
-async function checkSession(){
-
- try{
-
-  await loadDashboard();
-
-  $("login").classList.add("hidden");
-  $("dashboard").classList.remove("hidden");
-
- }catch(error){
-
-  $("dashboard").classList.add("hidden");
-  $("login").classList.remove("hidden");
- }
-}
-
+// START
 checkSession();
-</script>
 
+</script>
 </body>
 </html>
