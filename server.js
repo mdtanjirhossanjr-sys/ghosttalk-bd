@@ -33,6 +33,19 @@ const pool = new Pool({
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000
 });
+async function maintenanceEnabled() {
+  try {
+    const result = await pool.query(
+      "SELECT setting_value FROM website_settings WHERE setting_key = $1 LIMIT 1",
+      ["maintenanceMode"]
+    );
+
+    return result.rows[0]?.setting_value === "true";
+  } catch (error) {
+    console.error("Maintenance check error:", error);
+    return false;
+  }
+}
 
 const io = new Server(server, {
   cors: { origin: "*" },
