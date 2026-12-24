@@ -480,6 +480,88 @@ input:focus{border-color:#7185ff}
 
 <script>
 const socket = io();
+ // =================================
+// ADMIN WEBSITE SETTINGS CONNECTION
+// =================================
+
+let maintenanceMode = false;
+
+async function loadWebsiteSettings(){
+ try{
+  const response = await fetch("/api/site-settings",{
+   credentials:"same-origin",
+   cache:"no-store"
+  });
+
+  if(!response.ok)throw new Error("Settings unavailable");
+
+  const settings = await response.json();
+
+  const siteName = settings.siteName || "GhostTalK BD";
+  const subtitle = settings.subtitle || "নতুন মানুষের সঙ্গে পরিচিত হোন";
+  const welcomeText = settings.welcomeText || "নতুন কারো সঙ্গে পরিচিত হোন!";
+
+  document.title = siteName + " - অপরিচিত মানুষের সঙ্গে চ্যাট";
+
+  $("siteNameWelcome").textContent = siteName;
+  $("siteNameChat").textContent = siteName;
+
+  $("siteSubtitleWelcome").textContent = subtitle;
+  $("siteSubtitleChat").textContent = subtitle;
+
+  $("welcomeHeading").textContent = welcomeText;
+
+  maintenanceMode = settings.maintenanceMode === "true";
+
+  $("maintenanceNotice").classList.toggle(
+   "hidden",
+   !maintenanceMode
+  );
+
+  $("start").disabled =
+   !$("agree").checked || maintenanceMode;
+
+  if(maintenanceMode){
+   $("welcomeOnline").textContent =
+    "ওয়েবসাইট বর্তমানে Maintenance Mode-এ রয়েছে।";
+  }
+
+ }catch(error){
+  console.log("Website settings:",error);
+ }
+}
+
+// নিয়মাবলি Admin Panel থেকে লোড
+async function loadPublicSafetyRules(){
+ try{
+  const response = await fetch("/api/safety-rules",{
+   credentials:"same-origin",
+   cache:"no-store"
+  });
+
+  if(!response.ok)throw new Error("Rules unavailable");
+
+  const data = await response.json();
+  const rules = data.rules || [];
+
+  if(!rules.length)return;
+
+  const list = $("publicRules");
+  list.replaceChildren();
+
+  rules.forEach(rule=>{
+   const li = document.createElement("li");
+   li.textContent = rule.title + " — " + rule.description;
+   list.appendChild(li);
+  });
+
+ }catch(error){
+  console.log("Safety rules:",error);
+ }
+}
+
+loadWebsiteSettings();
+loadPublicSafetyRules();
 
 const $ = id => document.getElementById(id);
 
