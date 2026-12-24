@@ -667,7 +667,8 @@ socket.on("online-count",count=>{
 
 // স্বাগতম পৃষ্ঠা
 $("agree").addEventListener("change",()=>{
- $("start").disabled = !$("agree").checked;
+ $("start").disabled =
+  !$("agree").checked || maintenanceMode;
 });
 
 $("start").addEventListener("click",()=>{
