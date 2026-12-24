@@ -1358,17 +1358,22 @@ io.on("connection", socket => {
   });
 
   // FIND STRANGER
-  if (await maintenanceEnabled()) {
-  socket.emit("maintenance-mode", {
-    message: "বর্তমানে নতুন চ্যাট শুরু করা যাচ্ছে না।"
-  });
-  return;
-}
   socket.on("find-stranger", async () => {
     try {
       const user = users.get(socket.id);
 
       if (!user) return;
+          // MAINTENANCE MODE CHECK
+    if (await maintenanceEnabled()) {
+      removeFromWaiting(socket.id);
+      endChat(socket.id);
+
+      socket.emit("maintenance-mode", {
+        message: "বর্তমানে নতুন চ্যাট শুরু করা যাচ্ছে না।"
+      });
+
+      return;
+    }
 
       if (!rateLimit(socket.id, "find", 10, 60000)) {
         socket.emit("chat-error", {
