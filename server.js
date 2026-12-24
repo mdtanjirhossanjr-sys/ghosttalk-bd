@@ -943,6 +943,21 @@ app.post("/api/admin/settings", adminAuth, async (req, res) => {
         [key, value, req.adminId]
       );
     }
+        if (String(values.maintenanceMode) === "true") {
+      for (const [socketId] of users.entries()) {
+        removeFromWaiting(socketId);
+
+        const client = io.sockets.sockets.get(socketId);
+
+        if (client) {
+          client.emit("maintenance-mode", {
+            message: "ওয়েবসাইট বর্তমানে রক্ষণাবেক্ষণের কাজে বন্ধ রয়েছে।"
+          });
+
+          client.disconnect(true);
+        }
+      }
+    }
 
     await addAdminLog(req, "UPDATE_SETTINGS", "website", "Website settings updated");
 
