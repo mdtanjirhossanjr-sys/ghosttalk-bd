@@ -672,6 +672,12 @@ $("agree").addEventListener("change",()=>{
 
 $("start").addEventListener("click",()=>{
  if(!$("agree").checked)return;
+ 
+ if(maintenanceMode){
+  $("maintenanceNotice").classList.remove("hidden");
+  updateStatus("ওয়েবসাইট বর্তমানে Maintenance Mode-এ রয়েছে।");
+  return;
+ }
 
  hasStarted = true;
 
