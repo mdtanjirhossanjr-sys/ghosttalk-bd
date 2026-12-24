@@ -1302,7 +1302,13 @@ io.on("connection", socket => {
       if (!deviceId) {
         socket.disconnect(true);
         return;
-      }
+      } 
+      if (await maintenanceEnabled()) {
+  socket.emit("maintenance-mode", {
+    message: "ওয়েবসাইট বর্তমানে রক্ষণাবেক্ষণের কাজে বন্ধ রয়েছে।"
+  });
+  return;
+}
 
       if (adminBlocked.has(deviceId)) {
         socket.emit("admin-blocked");
