@@ -598,6 +598,22 @@ socket.on("connect",()=>{
   updateStatus("সার্ভারের সঙ্গে সংযোগ হয়েছে। নতুন Stranger খুঁজুন।");
  }
 });
+ socket.on("maintenance-mode", data => {
+  maintenanceMode = true;
+
+  $("maintenanceNotice").classList.remove("hidden");
+
+  $("maintenanceNotice").textContent =
+    data?.message ||
+    "ওয়েবসাইট বর্তমানে রক্ষণাবেক্ষণের কাজে বন্ধ রয়েছে।";
+
+  $("start").disabled = true;
+
+  $("chatPage").classList.add("hidden");
+  $("welcome").classList.remove("hidden");
+
+  updateStatus("Maintenance Mode চালু রয়েছে।");
+});
 
 function updateStatus(message){
  $("status").textContent = message;
